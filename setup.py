@@ -1,4 +1,6 @@
 #!/usr/bin/env python
+# SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
+# SPDX-License-Identifier: BSD-3-Clause
 
 # References:
 # https://github.com/pypa/sampleproject
@@ -35,7 +37,7 @@ setup(
     author_email="lgadallah@gmail.com",
 
     # Choose your license
-    license="LGPL",
+    license="BSD-3-Clause",
 
     # See https://pypi.python.org/pypi?%3Aaction=list_classifiers
     classifiers=[
@@ -51,7 +53,7 @@ setup(
         'Topic :: Multimedia :: Sound/Audio :: Analysis',
 
         # Pick your license as you wish (should match "license" above)
-        'License :: OSI Approved :: GNU Library or Lesser General Public License (LGPL)',
+        'License :: OSI Approved :: BSD License',
 
         # Specify the Python versions you support here. In particular, ensure
         # that you indicate whether you support Python 2, Python 3 or both.

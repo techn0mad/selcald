@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Run with "ipython -i --matplotlib=qt analyze.py <file>.wav"
 #
 from __future__ import print_function

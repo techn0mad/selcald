@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
+# SPDX-License-Identifier: BSD-3-Clause
+
 @given(u'I have a source of streaming audio at <Rate> kpbs')
 def step_impl(context):
     raise NotImplementedError(u'STEP: Given I have a source of streaming audio at <Rate> kpbs')
