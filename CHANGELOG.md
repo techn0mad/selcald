@@ -7,35 +7,109 @@ All notable changes to selcald are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+This release replaces the per-module scripts with a single `selcald` command,
+consolidates the duplicated signal-processing code into a small library, and
+hardens input handling. Several changes are **breaking** for code that imported
+selcald's modules directly (see Changed and Removed).
+
 ### Added
 
+- The `selcald` command (also `python -m selcald`) with subcommands `analyze`,
+  `spectrum`, `receiver`, `binsize` and `record`. The plotting commands show
+  the figure by default, write it with `--save IMAGE` (format from the
+  extension) or skip it with `--no-plot`; input errors print
+  `selcald: error: …` and exit 1, usage errors exit 2. ([#4])
+- `selcald.tones.Tone`: the 16 SELCAL tones in one table, keyed by letter, with
+  ICAO phonetic names (Alfa … Sierra), `Tone.lookup()` by letter or name
+  (accepting Alpha/Juliet/Juliette) and `Tone.nearest()` to classify a measured
+  frequency within a tolerance (default ±2 %). ([#2])
+- `selcald.dsp`: shared helpers used by the tools — `tone()`, `bandpass()`,
+  `decimate()`, `pink_noise()`, `read_wav()`, `log_correlation()`. ([#3], [#4],
+  [#8])
 - `analyze`, `receiver` and `spectrum` accept 8000, 12000 and 16000 Hz
   recordings, in addition to 11025, 22050, 44100 and 48000 Hz. Recordings made
   with `selcald record` (16 kHz) or a KiwiSDR (12 kHz) can now be analysed
-  directly.
+  directly. ([#8])
+- Development tooling: ruff (lint and format), mypy `--strict`, pre-commit
+  hooks, nox sessions and GitHub Actions CI on Python 3.11–3.14 (Linux and
+  macOS, plus the lowest supported dependency versions), all runnable locally
+  with `uv run --locked nox`; see CONTRIBUTING.md. ([#5], [#6])
+- CONTRIBUTING.md and this changelog. ([#6], [#8])
 
 ### Changed
 
-- Recordings shorter than one 100 ms receiver frame (`int(0.1 × rate)`
-  samples), including empty files, are rejected with `selcald: error: …:
-  recording too short (N samples); need at least M samples (0.1 s at R Hz)`
-  and exit status 1, instead of failing inside SciPy with a traceback.
-- Floating-point WAV files containing NaN or infinite samples are rejected
-  (`… contains NaN or infinite samples`, exit status 1) instead of producing
-  meaningless scores.
+- **Breaking:** `analyze()`, `receiver()` and `spectrum()` return their
+  matplotlib `Figure` instead of showing it, and raise exceptions instead of
+  printing an error and returning `None`: `OSError` for unreadable files and
+  `selcald.dsp.InputError` (`BadWavFile`, `UnsupportedSampleRate`) for input
+  that can't be analysed. ([#4])
+- **Breaking:** run the tools with `selcald <command>` instead of
+  `python -m selcald.analyze` and similar; live capture is `selcald record`
+  (replacing `selcald.stream.main()`). ([#4])
+- Input must be a mono WAV file of at least one 100 ms frame; stereo,
+  non-WAV, too-short files and files with NaN or infinite samples are rejected
+  with a clear message. ([#4], [#8])
+- The band-pass filter uses second-order sections, which stay stable at
+  44.1/48 kHz; results at the rates the tools filter at change by at most
+  7.5e-7 in the log10 scores. ([#3])
 - `receiver` brackets the two highest-scoring tones in every frame. Previously,
-  in a frame where fewer than two scores were positive it silently repeated the
-  previous frame's brackets (or crashed, see below).
+  in a frame where fewer than two scores were positive it silently repeated
+  the previous frame's brackets (or crashed). ([#8])
+- `binsize.SelcalParams.search_err()` returns the (size, error) pairs it finds
+  as well as printing them. ([#4])
+- Runtime dependencies are now just numpy, scipy and matplotlib. ([#2], [#3])
+- The README describes what selcald does today, with installation, usage,
+  development and corrected references. ([#7])
+
+### Removed
+
+- **Breaking:** `selcald.alphabet.Alphabet` and `selcald.binsize.Tones`; use
+  `selcald.tones.Tone` (`Tone.lookup(name).frequency`, `Tone.nearest(freq)`).
+  ([#2])
+- **Breaking:** the exploration scripts `correlate`, `match_frequency` and
+  `match_response` are no longer part of the package; they are in `examples/`
+  in the source tree. ([#4])
+- The bidict and pandas dependencies. ([#2], [#3])
+- The unused Bitbucket Pipelines configuration. ([#6])
 
 ### Fixed
 
+- `analyze` (and the example scripts) ended with `fig.show()`, so their plots
+  never appeared when run outside an interactive IPython session. ([#4])
+- `binsize.SelcalParams.search_err()` raised `NameError` unless `binsize.py`
+  was run as a script. ([#4])
+- `binsize.Tones.tone()` always returned `None`. ([#2])
 - `analyze` and `receiver` crashed with `ValueError: math domain error` on
   digitally silent input. Tones with no correlation at all now score `-inf`;
   for a fully silent recording no tones are bracketed and the silent cells are
-  left out of `receiver`'s 3-D plot.
+  left out of `receiver`'s 3-D plot. ([#8])
 - `receiver` crashed with `ValueError: math domain error` when the recording
   length was an exact multiple of the 100 ms frame (an empty final frame).
+  ([#8])
 - `receiver` crashed with `UnboundLocalError` when every score in a frame was
-  zero or negative (very quiet floating-point audio).
+  zero or negative (very quiet floating-point audio). ([#8])
 
-[Unreleased]: https://github.com/techn0mad/selcald/compare/v0.1.0...HEAD
+## [0.1.0] - 2026-12-04
+
+First tagged release.
+
+- Packaging with `pyproject.toml` (hatchling and hatch-vcs, managed with uv)
+  and a `src/` layout, replacing `setup.py`, `setup.cfg` and the Python 2.7
+  conda environment.
+- Relicensed under BSD-3-Clause, with SPDX headers.
+- Runtime fixes for Python 3.11+, NumPy 2 and pandas 3: the tone synthesisers,
+  `stream.py` and `correlate.py` crashed on current versions.
+- A pytest suite.
+
+[Unreleased]: https://github.com/techn0mad/selcald/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/techn0mad/selcald/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/techn0mad/selcald/releases/tag/v0.1.0
+[#2]: https://github.com/techn0mad/selcald/pull/2
+[#3]: https://github.com/techn0mad/selcald/pull/3
+[#4]: https://github.com/techn0mad/selcald/pull/4
+[#5]: https://github.com/techn0mad/selcald/pull/5
+[#6]: https://github.com/techn0mad/selcald/pull/6
+[#7]: https://github.com/techn0mad/selcald/pull/7
+[#8]: https://github.com/techn0mad/selcald/pull/8
