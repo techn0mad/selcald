@@ -38,7 +38,7 @@ def voss(nrows, ncols=16):
     array[rows, cols] = np.random.random(n)
 
     df = pd.DataFrame(array)
-    df.fillna(method='ffill', axis=0, inplace=True)
+    df = df.ffill(axis=0)
     total = df.sum(axis=1)
 
     return (total.values - (ncols/2))

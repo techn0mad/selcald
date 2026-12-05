@@ -45,7 +45,7 @@ def test_spectrum_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.
     assert "length after decimation" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("module", ["selcald.match_frequency", "selcald.match_response"])
+@pytest.mark.parametrize("module", ["selcald.correlate", "selcald.match_frequency", "selcald.match_response"])
 def test_exploration_script_runs(module: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     runpy.run_module(module, run_name="__main__")
