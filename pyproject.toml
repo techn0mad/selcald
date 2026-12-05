@@ -75,6 +75,8 @@ line-length = 100
 target-version = "py311"
 # The behave scaffolding in features/ is unimplemented; lint it once it's kept.
 extend-exclude = ["features"]
+# Honour the excludes even for files passed explicitly (e.g. by pre-commit).
+force-exclude = true
 
 [tool.ruff.lint]
 select = [
