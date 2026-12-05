@@ -45,7 +45,7 @@ def voss(nrows, ncols=16):
 # tone synthesis
 def note(freq, len, amp=1, rate=RATE):
     t = np.linspace(0, len, len * rate)
-    if freq is 0:
+    if freq == 0:
         data = np.zeros(int(len * rate))
     else:
         data = np.sin(2*np.pi*freq*t)*amp

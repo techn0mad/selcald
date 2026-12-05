@@ -55,7 +55,7 @@ def butter_bandpass_filter(data, lowcut, highcut, fs, order=5):
 def note(freq, cycles, amp=32767.0, rate=44100):
     len = cycles * (1.0/rate)
     t = np.linspace(0, len, len * rate)
-    if freq is 0:
+    if freq == 0:
         data = np.zeros(int(len * rate))
     else:
         data = np.sin(2 * np.pi * freq * t) * amp

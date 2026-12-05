@@ -16,7 +16,7 @@ RATE = 44100
 def tone(freq, cycles, amp=1, rate=RATE):
     len = cycles * (1.0/freq)
     t = np.linspace(0, len, len * rate)
-    if freq is 0:
+    if freq == 0:
         data = np.zeros(int(len * rate))
     else:
         data = np.sin(2 * np.pi * freq * t) * amp
