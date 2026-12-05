@@ -5,6 +5,7 @@ from collections.abc import Mapping
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.figure import Figure
 from scipy import signal
 
 from selcald import dsp
@@ -21,7 +22,7 @@ DECIMATION: Mapping[int, int] = {
 
 
 # wav file spectrum
-def spectrum(file_name):
+def spectrum(file_name: str) -> Figure:
     """Plot the power spectrum of a recording with the SELCAL tones marked.
 
     Raises:
@@ -47,7 +48,7 @@ def spectrum(file_name):
     plt.xlabel("frequency [Hz]")
     plt.ylabel("PSD")
     plt.xlim(270, 1700)
-    plt.ylim([1e-2, 1e7])
+    plt.ylim(1e-2, 1e7)
     for tone in Tone:
         plt.axvline(tone.frequency, color="g")
         plt.axvspan(tone.frequency * 0.98, tone.frequency * 1.02, facecolor="r", alpha=0.5)

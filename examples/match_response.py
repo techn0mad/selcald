@@ -45,5 +45,5 @@ for length in [32, 64, 100, 128, 256]:
     ax.legend(loc="best")
     ax.margins(0, 0.1)
 
-fig.set_tight_layout(True)
+fig.set_layout_engine("tight")
 plt.show()

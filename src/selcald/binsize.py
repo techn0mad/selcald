@@ -7,6 +7,7 @@ Calculate the optimum bin sizes to fit the selcal tone assignments
 """
 
 import math
+from collections.abc import Iterable
 
 from selcald.tones import Tone
 
@@ -19,18 +20,18 @@ class SelcalParams:
 
     """
 
-    def __init__(self, samplerate):
+    def __init__(self, samplerate: int) -> None:
         self.rate = samplerate
         self.samplerate = samplerate * 1.0
         self.selcal_tones = [tone.frequency for tone in Tone]
         self.log_tone_step = 0.045
         self.log_tone_tolerance = 0.0015
-        self.tone_lower = {}
-        self.tone_upper = {}
-        self.tone_step = {}
-        self.tone_window = {}
-        self.bin_center = {}
-        self.bin_error = {}
+        self.tone_lower: dict[int, float] = {}
+        self.tone_upper: dict[int, float] = {}
+        self.tone_step: dict[int, float] = {}
+        self.tone_window: dict[int, float] = {}
+        self.bin_center: dict[int, float] = {}
+        self.bin_error: dict[int, float] = {}
 
         for tone in range(len(self.selcal_tones)):
             self.tone_lower[tone] = self.selcal_tones[tone] * (1 - self.log_tone_tolerance)
@@ -43,7 +44,7 @@ class SelcalParams:
             upper = math.pow(10, (2.0 + (tone * self.log_tone_step)))
             self.tone_step[index] = upper - lower
 
-    def calc_bin_error(self, binsize):
+    def calc_bin_error(self, binsize: int) -> float:
         """
         For a given sample block size, calculate the freqency error between
         the derived DFT frequency bins and the selcal tones. Return an
@@ -65,7 +66,7 @@ class SelcalParams:
                 avg_err = avg_err + math.log10(bin_err)
         return avg_err
 
-    def print_bin_error(self, samplerate, samplesize):
+    def print_bin_error(self, samplerate: int, samplesize: int) -> None:
         """
         Given a sample rate and size, print out the frequency error for
         each DFT bin versus the selcal tone frequency.
@@ -98,7 +99,7 @@ class SelcalParams:
             )
         print()
 
-    def search_err(self, upper_bound):
+    def search_err(self, upper_bound: int) -> list[tuple[int, float]]:
         """
         Repeatedly find the sample size with the lowest bin error between
         a lower bound (samplerate / 40) and the previous best size,
@@ -136,7 +137,7 @@ class SelcalParams:
 DEFAULT_RATES = (44100, 32000, 22050, 16000, 11025, 8000, 4000)
 
 
-def report(rates=DEFAULT_RATES):
+def report(rates: Iterable[int] = DEFAULT_RATES) -> None:
     """Search each sample rate for low-error block sizes, then print the
     per-tone bin error for the best block size found at each rate."""
     best = []

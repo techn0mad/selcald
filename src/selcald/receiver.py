@@ -5,6 +5,7 @@ from math import log10
 
 import numpy as np
 from matplotlib import pyplot as plt
+from matplotlib.figure import Figure
 from scipy import signal
 
 from selcald import dsp
@@ -19,7 +20,7 @@ AMPLITUDE = 32767.0  # Template peak (full-scale int16)
 
 
 # analyze wav file by chunks
-def receiver(file_name):
+def receiver(file_name: str) -> Figure:
     """Correlate a recording against each SELCAL tone frame by frame.
 
     Prints a table of per-frame log10 correlation scores, bracketing the

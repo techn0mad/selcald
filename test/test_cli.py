@@ -16,7 +16,6 @@ from selcald.cli import main
 
 pytestmark = pytest.mark.filterwarnings(
     "ignore:Chunk \\(non-data\\) not understood:scipy.io.wavfile.WavFileWarning",
-    "ignore:The set_tight_layout function:PendingDeprecationWarning",
 )
 
 PLOT_TOOLS = ["analyze", "spectrum", "receiver"]

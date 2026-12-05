@@ -57,7 +57,7 @@ ax_corr.set_title("Cross-correlated with Reference")
 
 ax_orig.margins(0, 0.1)
 
-fig.set_tight_layout(True)
+fig.set_layout_engine("tight")
 plt.show()
 
 write("test.wav", 44100, sig_noise)

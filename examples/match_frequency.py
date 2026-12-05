@@ -44,5 +44,5 @@ for carrier in [312, 473, 716, 1084, 1479]:
     ax.legend(loc="best")
     ax.margins(0, 0.1)
 
-fig.set_tight_layout(True)
+fig.set_layout_engine("tight")
 plt.show()

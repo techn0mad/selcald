@@ -53,7 +53,7 @@ def _gain_db(freq: float, rate: int = 11025) -> float:
     x = dsp.tone(freq, rate * 2, rate)  # 2 s
     y = dsp.bandpass(x, 270, 1700, rate, order=8)
     steady = slice(rate, None)  # skip the filter's start-up transient
-    return 20 * np.log10(np.std(y[steady]) / np.std(x[steady]))
+    return float(20 * np.log10(np.std(y[steady]) / np.std(x[steady])))
 
 
 @pytest.mark.parametrize("freq", [312.6, 716.1, 1479.1])
@@ -184,6 +184,7 @@ def test_pink_noise_rejects_empty_shape(nrows: int, ncols: int) -> None:
 # --- read_wav -------------------------------------------------------------------
 
 
+@pytest.mark.filterwarnings("ignore:Chunk \\(non-data\\) not understood")
 def test_read_wav_returns_rate_and_mono_samples(sample_wav_11k: Path) -> None:
     rate, data = dsp.read_wav(sample_wav_11k)
     assert rate == 11025 and type(rate) is int

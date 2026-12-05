@@ -15,7 +15,6 @@ from selcald import analyze, dsp, receiver, spectrum
 pytestmark = pytest.mark.filterwarnings(
     "ignore:Chunk \\(non-data\\) not understood:scipy.io.wavfile.WavFileWarning",
     "ignore:FigureCanvasAgg is non-interactive:UserWarning",
-    "ignore:The set_tight_layout function:PendingDeprecationWarning",
 )
 
 

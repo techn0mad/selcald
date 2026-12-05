@@ -5,6 +5,7 @@ from math import log10
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.figure import Figure
 from scipy import signal
 
 from selcald import dsp
@@ -17,7 +18,7 @@ AMPLITUDE = 32767.0  # Template peak (full-scale int16)
 
 
 # analyze wav file
-def analyze(file_name):
+def analyze(file_name: str) -> Figure:
     """Correlate a recording against each SELCAL tone over the whole file.
 
     Prints one log10 correlation score per tone and returns a figure with
@@ -50,5 +51,5 @@ def analyze(file_name):
         ax.axhline(np.average(corr), ls=":")
         ax.axis("off")
 
-    fig.set_tight_layout(True)
+    fig.set_layout_engine("tight")
     return fig

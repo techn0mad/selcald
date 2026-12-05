@@ -48,7 +48,8 @@ def bandpass(
     # on or outside the unit circle for this design from 22.05 kHz up
     # (marginal there; diverges to NaN at 44.1 and 48 kHz).
     sos = signal.butter(order, [low, high], btype="band", fs=rate, output="sos")
-    return signal.sosfilt(sos, data)
+    filtered: npt.NDArray[np.float64] = signal.sosfilt(sos, data)
+    return filtered
 
 
 # Decimation factors used by the correlating tools (analyze, receiver):
