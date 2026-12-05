@@ -61,9 +61,8 @@ selcald binsize  [--rate HZ]...                        DFT block sizes that best
 selcald record   [OUT.wav] [--seconds N]               record 16 kHz mono audio (default 2.5 s to out.wav)
 ```
 
-Input must be a mono WAV file sampled at 11025, 22050, 44100 or 48000 Hz.
-(`selcald record` writes 16 kHz audio, which the analysis commands don't
-accept yet.) The plotting commands open a window by default;
+Input must be a mono WAV file of at least 0.1 s, sampled at 8000, 11025,
+16000, 22050, 44100 or 48000 Hz. The plotting commands open a window by default;
 `--save plot.png` (or `.svg`, `.pdf`, ...) writes the figure instead, and
 `--no-plot` prints results only. For `binsize`, repeat `--rate` for several
 rates (default: 44100 32000 22050 16000 11025 8000 4000). Run
@@ -117,9 +116,10 @@ length after decimation:  29237
 
 Its plot is the 3-D surface shown at the top of this page.
 
-Errors (missing or non-WAV files, stereo input, unsupported sample rates) are
-reported on stderr with exit status 1; command-line usage errors exit with
-status 2.
+Errors (missing, non-WAV or too-short files, stereo input, unsupported sample
+rates) are reported on stderr with exit status 1; command-line usage errors
+exit with status 2. Digitally silent input is not an error: every tone scores
+`-inf`.
 
 The same functionality is available from Python, e.g.
 `selcald.analyze.analyze(path)` returns a matplotlib `Figure`, and
@@ -140,14 +140,8 @@ Each CI job runs one [nox](https://nox.thea.codes/) session, so any CI result
 can be reproduced locally. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
 individual sessions, pre-commit hooks and conventions.
 
-Known limitations:
-
-* Digitally silent input makes `analyze` and `receiver` fail with
-  `math domain error` (the log of a zero correlation).
-* `selcald record` writes 16 kHz audio, which `analyze`, `receiver` and
-  `spectrum` don't accept yet.
-* Live decoding (the daemon) and automatic code detection are not implemented;
-  see the design notes below.
+Not implemented yet: live decoding (the daemon) and automatic detection of the
+four-letter code; see the design notes below.
 
 ## License
 
@@ -369,7 +363,7 @@ These imply that unlike DTMF decoder implementations, a series of measurements s
 be made during the signal and a final decision determined from statistical analysis
 of the raw measurements. Based on the highest baseband frequency of approximately
 1500 Hz, this means that any audio sampling rate above 4000 samples/second should work
-fine (the current tools accept only 11025, 22050, 44100 and 48000 Hz). Looking at the post-detection stage, we can see that the gap between the two tone
+fine (the current tools accept 8000, 11025, 16000, 22050, 44100 and 48000 Hz). Looking at the post-detection stage, we can see that the gap between the two tone
 groups is specified as 200 mS +/- 100 mS, so in the worst case, the gap could be 100 mS.
 Following Nyquist and sampling theory, this means that in that 100 mS period, we need to
 check for the presence or absence of signal at least twice, or once every 50 mS. The actual
@@ -409,11 +403,12 @@ as are fixed point DSP implementations versus floating point implementations.
 #### How the current tools work
 
 `analyze` and `receiver` decimate the input to about 11 kHz (9.6 kHz for
-48 kHz input), apply an 8th-order (16-pole) Butterworth band-pass of
+48 kHz input; 8 and 16 kHz input is used as is), apply an 8th-order (16-pole) Butterworth band-pass of
 270–1700 Hz, and cross-correlate the result with a sine template for each of
 the 16 tones: 2000 samples (~180–210 ms) over the whole file for `analyze`, one
-100 ms frame at a time for `receiver`. `spectrum` decimates to about 3.7 kHz
-(4.8 kHz for 48 kHz input), applies the same band-pass and plots a Welch power
+100 ms frame at a time for `receiver`. A tone with no correlation at all
+(digital silence) scores `-inf`. `spectrum` decimates to about 3.7–4.8 kHz,
+applies the same band-pass and plots a Welch power
 spectrum. The shared pieces live in `selcald.dsp` and `selcald.tones`.
 
 #### Pseudocode for a live decoder (not yet implemented)
