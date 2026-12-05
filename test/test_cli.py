@@ -104,10 +104,10 @@ def test_missing_file_exits_1(
 def test_unsupported_rate_exits_1(
     tool: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    wav = tmp_path / "8k.wav"
-    wavfile.write(wav, 8000, np.zeros(8000, dtype=np.int16))
+    wav = tmp_path / "12k.wav"
+    wavfile.write(wav, 12000, np.zeros(12000, dtype=np.int16))
     assert main([tool, str(wav), "--no-plot"]) == 1
-    assert "Sample rate 8000 not supported." in capsys.readouterr().err
+    assert "Sample rate 12000 not supported." in capsys.readouterr().err
 
 
 def test_binsize_default_rates(capsys: pytest.CaptureFixture[str]) -> None:

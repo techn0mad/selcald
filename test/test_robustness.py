@@ -91,3 +91,68 @@ def test_receiver_handles_scores_below_zero(
     assert main(["receiver", str(wav), "--no-plot"]) == 0
     frames = [line for line in capsys.readouterr().out.splitlines() if line.strip()[:1].isdigit()]
     assert all(line.count("[") == 2 for line in frames)
+
+
+# --- sample rates -------------------------------------------------------------
+
+RATES = [8000, 11025, 16000, 22050, 44100, 48000]
+
+
+def _selcal_ab_cd(rate: int) -> np.ndarray:
+    """A synthetic SELCAL call AB-CD: 1 s A+B, 0.2 s gap, 1 s C+D, in light noise."""
+    from selcald.tones import Tone
+
+    def pulse(t1: Tone, t2: Tone) -> np.ndarray:
+        return dsp.tone(t1.frequency, rate, rate) + dsp.tone(t2.frequency, rate, rate)
+
+    gap = np.zeros(rate // 5)
+    lead = np.zeros(rate // 4)
+    call = np.concatenate([lead, pulse(Tone.A, Tone.B), gap, pulse(Tone.C, Tone.D), lead])
+    noise = np.random.default_rng(rate).standard_normal(len(call)) * 0.1
+    return ((call + noise) * 8000).astype(np.int16)
+
+
+@pytest.mark.parametrize("rate", RATES)
+def test_analyze_decodes_synthetic_call_at_every_supported_rate(
+    rate: int, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    wav = _wav(tmp_path, f"abcd-{rate}.wav", rate, _selcal_ab_cd(rate))
+    assert main(["analyze", str(wav), "--no-plot"]) == 0
+    scores = {}
+    for line in capsys.readouterr().out.splitlines():
+        letter, sep, value = line.partition(": ")
+        if sep and len(letter) == 1:
+            scores[letter] = float(value)
+    assert sorted(sorted(scores, key=scores.__getitem__)[-4:]) == list("ABCD")
+
+
+@pytest.mark.parametrize("rate", RATES)
+def test_receiver_follows_the_two_tone_pairs(
+    rate: int, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    wav = _wav(tmp_path, f"abcd-{rate}.wav", rate, _selcal_ab_cd(rate))
+    assert main(["receiver", str(wav), "--no-plot"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    header = next(line for line in lines if line.lstrip().startswith("Index")).split()[1:]
+    picks = {}
+    for line in lines:
+        index, sep, rest = line.partition(":")
+        if sep and index.strip().isdigit():
+            cells = rest.replace("]", "] ").replace("[", " [").split()
+            picks[int(index)] = {header[i] for i, c in enumerate(cells) if c.startswith("[")}
+    # Frames 4-11 lie inside the A+B pulse (0.25-1.25 s), 17-24 inside C+D (1.45-2.45 s).
+    assert all(picks[f] == {"A", "B"} for f in range(4, 12))
+    assert all(picks[f] == {"C", "D"} for f in range(17, 25))
+
+
+@pytest.mark.parametrize("rate", RATES)
+def test_spectrum_accepts_every_supported_rate(rate: int, tmp_path: Path) -> None:
+    wav = _wav(tmp_path, f"abcd-{rate}.wav", rate, _selcal_ab_cd(rate))
+    assert main(["spectrum", str(wav), "--no-plot"]) == 0
+
+
+def test_recorded_audio_rate_is_accepted_by_every_analysis_tool() -> None:
+    from selcald import spectrum, stream
+
+    assert stream.RATE in dsp.CORRELATOR_DECIMATION  # analyze, receiver
+    assert stream.RATE in spectrum.DECIMATION

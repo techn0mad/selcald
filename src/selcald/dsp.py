@@ -72,7 +72,9 @@ CORRELATOR_DECIMATION: Mapping[int, int] = {
     44100: 4,  # -> 11025 Hz, Fmax 5512.5 Hz
     48000: 5,  # -> 9600 Hz, Fmax 4800 Hz
     22050: 2,  # -> 11025 Hz
+    16000: 1,  # unchanged (selcald record's rate)
     11025: 1,  # unchanged
+    8000: 1,  # unchanged, Fmax 4000 Hz
 }
 
 
