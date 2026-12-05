@@ -87,9 +87,9 @@ def test_unsupported_sample_rate_raises(run: Any, tmp_path: Path) -> None:
 
     from selcald.dsp import UnsupportedSampleRate
 
-    wav = tmp_path / "12k.wav"
-    wavfile.write(wav, 12000, np.zeros(12000, dtype=np.int16))
-    with pytest.raises(UnsupportedSampleRate, match="Sample rate 12000 not supported."):
+    wav = tmp_path / "12345hz.wav"
+    wavfile.write(wav, 12345, np.zeros(12345, dtype=np.int16))
+    with pytest.raises(UnsupportedSampleRate, match="Sample rate 12345 not supported."):
         run(str(wav))
 
 

@@ -61,7 +61,7 @@ selcald binsize  [--rate HZ]...                        DFT block sizes that best
 selcald record   [OUT.wav] [--seconds N]               record 16 kHz mono audio (default 2.5 s to out.wav)
 ```
 
-Input must be a mono WAV file of at least 0.1 s, sampled at 8000, 11025,
+Input must be a mono WAV file of at least 0.1 s, sampled at 8000, 11025, 12000,
 16000, 22050, 44100 or 48000 Hz. The plotting commands open a window by default;
 `--save plot.png` (or `.svg`, `.pdf`, ...) writes the figure instead, and
 `--no-plot` prints results only. For `binsize`, repeat `--rate` for several
@@ -365,7 +365,7 @@ These imply that unlike DTMF decoder implementations, a series of measurements s
 be made during the signal and a final decision determined from statistical analysis
 of the raw measurements. Based on the highest baseband frequency of approximately
 1500 Hz, this means that any audio sampling rate above 4000 samples/second should work
-fine (the current tools accept 8000, 11025, 16000, 22050, 44100 and 48000 Hz). Looking at the post-detection stage, we can see that the gap between the two tone
+fine (the current tools accept 8000, 11025, 12000, 16000, 22050, 44100 and 48000 Hz). Looking at the post-detection stage, we can see that the gap between the two tone
 groups is specified as 200 mS +/- 100 mS, so in the worst case, the gap could be 100 mS.
 Following Nyquist and sampling theory, this means that in that 100 mS period, we need to
 check for the presence or absence of signal at least twice, or once every 50 mS. The actual
@@ -405,7 +405,7 @@ as are fixed point DSP implementations versus floating point implementations.
 #### How the current tools work
 
 `analyze` and `receiver` decimate the input to about 11 kHz (9.6 kHz for 48 kHz
-input; 8 and 16 kHz input is used as is), apply an 8th-order (16-pole)
+input; 8, 12 and 16 kHz input is used as is), apply an 8th-order (16-pole)
 Butterworth band-pass of 270–1700 Hz, and cross-correlate the result with a sine
 template for each of the 16 tones: 2000 samples (125–250 ms, depending on the
 rate) over the whole file for `analyze`, one 100 ms frame at a time for

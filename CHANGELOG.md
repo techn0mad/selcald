@@ -9,9 +9,10 @@ All notable changes to selcald are recorded here. The format follows
 
 ### Added
 
-- `analyze`, `receiver` and `spectrum` accept 8000 Hz and 16000 Hz recordings,
-  in addition to 11025, 22050, 44100 and 48000 Hz. Recordings made with
-  `selcald record` (16 kHz) can now be analysed directly.
+- `analyze`, `receiver` and `spectrum` accept 8000, 12000 and 16000 Hz
+  recordings, in addition to 11025, 22050, 44100 and 48000 Hz. Recordings made
+  with `selcald record` (16 kHz) or a KiwiSDR (12 kHz) can now be analysed
+  directly.
 
 ### Changed
 

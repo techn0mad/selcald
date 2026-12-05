@@ -95,7 +95,7 @@ def test_receiver_handles_scores_below_zero(
 
 # --- sample rates -------------------------------------------------------------
 
-RATES = [8000, 11025, 16000, 22050, 44100, 48000]
+RATES = [8000, 11025, 12000, 16000, 22050, 44100, 48000]
 
 
 def _selcal_ab_cd(rate: int) -> np.ndarray:
@@ -167,7 +167,7 @@ def test_read_wav_rejects_non_finite_samples(tmp_path: Path, bad: float) -> None
         dsp.read_wav(wav)
 
 
-@pytest.mark.parametrize("rate", [8000, 11025, 16000, 22050, 44100, 48000])
+@pytest.mark.parametrize("rate", RATES)
 def test_exactly_one_receiver_frame_is_accepted_by_every_tool(rate: int, tmp_path: Path) -> None:
     from selcald.receiver import FRAME_TIME
 

@@ -78,6 +78,7 @@ CORRELATOR_DECIMATION: Mapping[int, int] = {
     48000: 5,  # -> 9600 Hz, Fmax 4800 Hz
     22050: 2,  # -> 11025 Hz
     16000: 1,  # unchanged (selcald record's rate)
+    12000: 1,  # unchanged (KiwiSDR's native rate)
     11025: 1,  # unchanged
     8000: 1,  # unchanged, Fmax 4000 Hz
 }
