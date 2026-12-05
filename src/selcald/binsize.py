@@ -19,6 +19,7 @@ class SelcalParams:
 
     """
     def __init__(self, samplerate):
+        self.rate = samplerate
         self.samplerate = samplerate * 1.0
         self.selcal_tones = [tone.frequency for tone in Tone]
         self.log_tone_step = 0.045
@@ -99,30 +100,35 @@ class SelcalParams:
 
     def search_err(self, upper_bound):
         """
-        Search sample sizes starting from a given upper bound to a
-        set lower bound, recursively. Return when the upper bound
-        equals the lower bound.
+        Repeatedly find the sample size with the lowest bin error between
+        a lower bound (samplerate / 40) and the previous best size,
+        starting below ``upper_bound``, printing each result.
 
+        Returns:
+            The (size, error) pairs found, from largest size to smallest.
         """
+        results = []
         lower_bound = int(self.samplerate / 40)
-        if upper_bound > lower_bound:
+        while upper_bound > lower_bound:
             min_err = 10000.0
             min_size = upper_bound
             for size in range(lower_bound, upper_bound):
-                err = params.calc_bin_error(size)
+                err = self.calc_bin_error(size)
                 if err < min_err:
                     min_err = err
                     min_size = size
 
             print("rate: ",
-                  rate,
+                  self.rate,
                   " size ",
                   min_size,
                   " time ",
-                  (min_size * 1.0 / rate),
+                  (min_size * 1.0 / self.rate),
                   " error ",
                   min_err)
-            self.search_err(min_size)
+            results.append((min_size, min_err))
+            upper_bound = min_size
+        return results
 
 
 if __name__ == '__main__':
