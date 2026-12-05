@@ -57,9 +57,52 @@ packages = ["src/selcald"]
 
 [dependency-groups]
 dev = [
+    "mypy>=2.4",
+    "pre-commit>=4",
     "pytest>=8",
+    "ruff>=0.17",
+    "scipy-stubs>=1.17.1.5",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["test"]
 addopts = ["--import-mode=importlib", "-ra"]
+# New warnings fail the run; silence known-harmless ones per test.
+filterwarnings = [
+    "error",
+    # matplotlib < 3.10 uses pyparsing APIs that pyparsing >= 3.3 deprecates.
+    # Only warnings attributed to matplotlib's or pyparsing's own modules are
+    # ignored; selcald calling a deprecated API is attributed to selcald and
+    # still fails.
+    "ignore::DeprecationWarning:matplotlib",
+    "ignore::DeprecationWarning:pyparsing",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# The behave scaffolding in features/ is unimplemented; lint it once it's kept.
+extend-exclude = ["features"]
+# Honour the excludes even for files passed explicitly (e.g. by pre-commit).
+force-exclude = true
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "UP",      # pyupgrade
+    "B",       # flake8-bugbear
+    "NPY",     # NumPy-specific rules
+    "SIM",     # flake8-simplify
+]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src", "test"]
+
+[[tool.mypy.overrides]]
+# PyAudio ships no type information.
+module = ["pyaudio"]
+ignore_missing_imports = true

@@ -192,4 +192,3 @@ def step_impl(context):
 @given(u'I have audio samples containing energy but no tones of 350 mS mS long')
 def step_impl(context):
     raise NotImplementedError(u'STEP: Given I have audio samples containing energy but no tones of 350 mS mS long')
-

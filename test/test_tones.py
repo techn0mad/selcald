@@ -6,10 +6,22 @@ from selcald.tones import Tone
 
 # ARINC 714 / ICAO Annex 10 SELCAL tone frequencies (Hz), in designator order.
 EXPECTED = {
-    "A": 312.6, "B": 346.7, "C": 384.6, "D": 426.6,
-    "E": 473.2, "F": 524.8, "G": 582.1, "H": 645.7,
-    "J": 716.1, "K": 794.3, "L": 881.0, "M": 977.2,
-    "P": 1083.9, "Q": 1202.3, "R": 1333.5, "S": 1479.1,
+    "A": 312.6,
+    "B": 346.7,
+    "C": 384.6,
+    "D": 426.6,
+    "E": 473.2,
+    "F": 524.8,
+    "G": 582.1,
+    "H": 645.7,
+    "J": 716.1,
+    "K": 794.3,
+    "L": 881.0,
+    "M": 977.2,
+    "P": 1083.9,
+    "Q": 1202.3,
+    "R": 1333.5,
+    "S": 1479.1,
 }
 
 
@@ -23,8 +35,10 @@ def test_frequencies_ascend() -> None:
     assert freqs == sorted(freqs)
 
 
-@pytest.mark.parametrize("tone, phonetic", [(Tone.A, "Alfa"), (Tone.J, "Juliett"),
-                                            (Tone.S, "Sierra"), (Tone.Q, "Quebec")])
+@pytest.mark.parametrize(
+    "tone, phonetic",
+    [(Tone.A, "Alfa"), (Tone.J, "Juliett"), (Tone.S, "Sierra"), (Tone.Q, "Quebec")],
+)
 def test_icao_phonetic_names(tone: Tone, phonetic: str) -> None:
     assert tone.phonetic == phonetic
 
@@ -52,12 +66,12 @@ def test_nearest_exact_frequency(tone: Tone) -> None:
 
 
 def test_nearest_within_default_tolerance() -> None:
-    assert Tone.nearest(714.7) is Tone.J      # 0.2 % low
+    assert Tone.nearest(714.7) is Tone.J  # 0.2 % low
     assert Tone.nearest(716.1 * 1.019) is Tone.J
 
 
 def test_nearest_outside_tolerance_is_none() -> None:
-    assert Tone.nearest(500.0) is None        # between E (+5.7 %) and F (-4.7 %)
+    assert Tone.nearest(500.0) is None  # between E (+5.7 %) and F (-4.7 %)
     assert Tone.nearest(500.0, tolerance=0.05) is Tone.F
     assert Tone.nearest(100.0) is None
 

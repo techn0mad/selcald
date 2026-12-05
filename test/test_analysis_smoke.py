@@ -28,7 +28,9 @@ def _close_figures() -> Iterator[None]:
 
 
 @pytest.mark.parametrize("wav", ["sample_wav", "sample_wav_11k"])
-def test_analyze_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.CaptureFixture[str]) -> None:
+def test_analyze_runs(
+    wav: str, request: pytest.FixtureRequest, capsys: pytest.CaptureFixture[str]
+) -> None:
     analyze(str(request.getfixturevalue(wav)))
     out = capsys.readouterr().out
     for letter in "ABCDEFGHJKLMPQRS":
@@ -36,13 +38,17 @@ def test_analyze_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.C
 
 
 @pytest.mark.parametrize("wav", ["sample_wav", "sample_wav_11k"])
-def test_receiver_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.CaptureFixture[str]) -> None:
+def test_receiver_runs(
+    wav: str, request: pytest.FixtureRequest, capsys: pytest.CaptureFixture[str]
+) -> None:
     receiver(str(request.getfixturevalue(wav)))
     assert "Index" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("wav", ["sample_wav", "sample_wav_11k"])
-def test_spectrum_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.CaptureFixture[str]) -> None:
+def test_spectrum_runs(
+    wav: str, request: pytest.FixtureRequest, capsys: pytest.CaptureFixture[str]
+) -> None:
     spectrum(str(request.getfixturevalue(wav)))
     assert "length after decimation" in capsys.readouterr().out
 
@@ -56,8 +62,9 @@ def test_example_script_runs(script: str, tmp_path: Path, monkeypatch: pytest.Mo
     runpy.run_path(str(EXAMPLES / script), run_name="__main__")
 
 
-def test_analyze_ranks_transmitted_tones_highest(sample_wav_11k: Path,
-                                                 capsys: pytest.CaptureFixture[str]) -> None:
+def test_analyze_ranks_transmitted_tones_highest(
+    sample_wav_11k: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     # test/live/abcd1.wav carries SELCAL code AB-CD (see test/live/README.md)
     analyze(str(sample_wav_11k))
     scores = {}
@@ -93,8 +100,9 @@ def test_missing_file_raises(run: Any, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("run", TOOLS, ids=TOOL_IDS)
-def test_tool_returns_figure_without_showing_it(run: Any, sample_wav_11k: Path,
-                                                monkeypatch: pytest.MonkeyPatch) -> None:
+def test_tool_returns_figure_without_showing_it(
+    run: Any, sample_wav_11k: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from matplotlib.figure import Figure
 
     shown: list[str] = []
