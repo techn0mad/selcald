@@ -8,7 +8,6 @@ import sys
 import numpy as np
 from scipy import signal
 from scipy.io.wavfile import read
-from scipy.signal import butter, lfilter
 from math import log10
 
 from matplotlib import pyplot as plt
@@ -23,22 +22,6 @@ TONES = [tone.frequency for tone in Tone]
 
 FILTER_LEN = 1000  # Samples
 AMPLITUDE = 32767.0  # Template peak (full-scale int16)
-
-
-# Shamelessly lifted from
-# https://scipy.github.io/old-wiki/pages/Cookbook/ButterworthBandpass
-def butter_bandpass(lowcut, highcut, fs, order=5):
-    nyq = 0.5 * fs
-    low = lowcut / nyq
-    high = highcut / nyq
-    b, a = butter(order, [low, high], btype='band')
-    return b, a
-
-
-def butter_bandpass_filter(data, lowcut, highcut, fs, order=5):
-    b, a = butter_bandpass(lowcut, highcut, fs, order=order)
-    y = lfilter(b, a, data)
-    return y
 
 
 # analyze wav file by chunks
@@ -71,11 +54,7 @@ def receiver(file_name):
     frame_len = int(sig_rate * FRAME_TIME)
     frames = int((len(sig_noise) / frame_len) + 1)
 
-    sig_noise = butter_bandpass_filter(sig_noise,
-                                       270,
-                                       1700,
-                                       sig_rate,
-                                       order=8)
+    sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
     template = []
     for tone in range(0, len(TONES)):

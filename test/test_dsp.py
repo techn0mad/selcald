@@ -42,3 +42,27 @@ def test_fractional_sample_count_is_rejected() -> None:
 def test_negative_sample_count_is_rejected() -> None:
     with pytest.raises(ValueError):
         dsp.tone(312.6, -1, 11025)
+
+
+# --- bandpass ---------------------------------------------------------------
+
+def _gain_db(freq: float, rate: int = 11025) -> float:
+    x = dsp.tone(freq, rate * 2, rate)            # 2 s
+    y = dsp.bandpass(x, 270, 1700, rate, order=8)
+    steady = slice(rate, None)                    # skip the filter's start-up transient
+    return 20 * np.log10(np.std(y[steady]) / np.std(x[steady]))
+
+
+@pytest.mark.parametrize("freq", [312.6, 716.1, 1479.1])
+def test_bandpass_passes_selcal_tones(freq: float) -> None:
+    assert abs(_gain_db(freq)) < 0.5
+
+
+@pytest.mark.parametrize("freq", [60.0, 150.0, 2500.0, 3500.0])
+def test_bandpass_rejects_out_of_band(freq: float) -> None:
+    assert _gain_db(freq) < -20
+
+
+def test_bandpass_preserves_length() -> None:
+    x = np.random.default_rng(0).standard_normal(1234)
+    assert dsp.bandpass(x, 270, 1700, 11025).shape == x.shape

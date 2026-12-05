@@ -10,25 +10,9 @@ import numpy as np
 from scipy import signal
 import matplotlib.pyplot as plt
 from scipy.io.wavfile import read
-from scipy.signal import butter, lfilter
 
+from selcald import dsp
 from selcald.tones import Tone
-
-
-# Shamelessly lifted from
-# https://scipy.github.io/old-wiki/pages/Cookbook/ButterworthBandpass
-def butter_bandpass(lowcut, highcut, fs, order=5):
-    nyq = 0.5 * fs
-    low = lowcut / nyq
-    high = highcut / nyq
-    b, a = butter(order, [low, high], btype='band')
-    return b, a
-
-
-def butter_bandpass_filter(data, lowcut, highcut, fs, order=5):
-    b, a = butter_bandpass(lowcut, highcut, fs, order=order)
-    y = lfilter(b, a, data)
-    return y
 
 
 # wav file spectrum
@@ -58,7 +42,7 @@ def spectrum(file_name):
         sig_rate = sig_rate // decimate
     print('length after decimation: ', len(sig_noise))
 
-    sig_noise = butter_bandpass_filter(sig_noise, 270, 1700, sig_rate, order=8)
+    sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
     sig_f, welch_spec = signal.welch(sig_noise, sig_rate, nperseg=2048,
                                      nfft=65536, scaling='spectrum')

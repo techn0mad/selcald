@@ -6,6 +6,7 @@ import operator
 
 import numpy as np
 import numpy.typing as npt
+from scipy import signal
 
 
 def tone(freq: float, n_samples: int, rate: float, amp: float = 1.0) -> npt.NDArray[np.float64]:
@@ -25,3 +26,19 @@ def tone(freq: float, n_samples: int, rate: float, amp: float = 1.0) -> npt.NDAr
         raise ValueError(f"n_samples must be >= 0, got {n}")
     t = np.arange(n) / rate
     return amp * np.sin(2 * np.pi * freq * t)
+
+
+def bandpass(data: npt.ArrayLike, low: float, high: float, rate: float,
+             order: int = 8) -> npt.NDArray[np.float64]:
+    """Butterworth band-pass filter.
+
+    Args:
+        data: Input samples.
+        low: Lower -3 dB edge in Hz.
+        high: Upper -3 dB edge in Hz.
+        rate: Sample rate in Hz.
+        order: Filter order (the band-pass design has twice as many poles).
+    """
+    nyquist = 0.5 * rate
+    b, a = signal.butter(order, [low / nyquist, high / nyquist], btype='band')
+    return signal.lfilter(b, a, data)
