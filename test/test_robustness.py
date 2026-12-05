@@ -179,3 +179,20 @@ def test_exactly_one_receiver_frame_is_accepted_by_every_tool(rate: int, tmp_pat
     short = _wav(tmp_path, "short.wav", rate, noise[:-1])
     with pytest.raises(dsp.BadWavFile, match=f"need at least {n} samples"):
         dsp.read_wav(short)
+
+
+@pytest.mark.parametrize("rate", RATES)
+def test_spectrum_decimation_keeps_the_whole_band(rate: int) -> None:
+    """Equal-amplitude tones across 270-1700 Hz, including SELCAL 32's top tone
+    (9, 1557.8 Hz), come out of spectrum's decimation within 1 dB of tone A."""
+    from scipy import signal as sps
+
+    from selcald import spectrum
+
+    freqs = [312.6, 1479.1, 1557.8, 1650.0]
+    x = sum(dsp.tone(f, 3 * rate, rate) for f in freqs)
+    y, r = dsp.decimate(x, rate, spectrum.DECIMATION)
+    f, p = sps.welch(y, r, nperseg=2048, nfft=65536, scaling="spectrum")
+    level = {fr: 10 * np.log10(p[np.argmin(abs(f - fr))]) for fr in freqs}
+    for fr in freqs[1:]:
+        assert abs(level[fr] - level[312.6]) < 1.0, f"{fr} Hz at {rate} Hz"

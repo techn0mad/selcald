@@ -11,16 +11,19 @@ from scipy import signal
 from selcald import dsp
 from selcald.tones import Tone
 
-# input rate -> decimation factor, giving ~3.7 kHz (4.8 kHz for 48 kHz input),
-# just above the 1700 Hz band-pass edge.
+# input rate -> decimation factor. scipy.signal.decimate's anti-alias filter
+# passes up to 0.8 x the new Nyquist frequency, so the decimated rate must be
+# at least 1700 / 0.4 = 4250 Hz to keep the whole 270-1700 Hz band (including
+# SELCAL 32's top tone 9 at 1557.8 Hz) undistorted. Factors divide each rate
+# exactly; 11025 Hz (odd) and 8000 Hz are used as is.
 DECIMATION: Mapping[int, int] = {
-    44100: 12,  # -> 3675 Hz, Fmax 1837.5 Hz
-    48000: 10,  # -> 4800 Hz, Fmax 2400 Hz
-    22050: 6,  # -> 3675 Hz
-    16000: 4,  # -> 4000 Hz, Fmax 2000 Hz
-    12000: 3,  # -> 4000 Hz
-    11025: 3,  # -> 3675 Hz
-    8000: 2,  # -> 4000 Hz
+    44100: 10,  # -> 4410 Hz, passband to 1764 Hz
+    48000: 10,  # -> 4800 Hz, passband to 1920 Hz
+    22050: 5,  # -> 4410 Hz
+    16000: 2,  # -> 8000 Hz
+    12000: 2,  # -> 6000 Hz
+    11025: 1,  # unchanged
+    8000: 1,  # unchanged
 }
 
 

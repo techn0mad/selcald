@@ -7,6 +7,14 @@ All notable changes to selcald are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `spectrum` attenuated the top of the 270–1700 Hz band: decimating 11025,
+  22050 and 44100 Hz input to 3675 Hz (and 8, 12 and 16 kHz to 4000 Hz) put
+  the anti-alias filter's passband edge at 1470–1600 Hz, so a 1557.8 Hz tone
+  (SELCAL 32's tone 9) lost about 5 dB. Decimated rates are now 4410–11025 Hz,
+  keeping the whole band within 1 dB.
+
 ## [0.2.0] - 2026-12-05
 
 This release replaces the per-module scripts with a single `selcald` command,
