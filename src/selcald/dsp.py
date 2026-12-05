@@ -142,6 +142,11 @@ def pink_noise(
     return noise
 
 
+# Shortest recording the tools can analyse: one 100 ms receiver frame. (It is
+# also well above the length SciPy's decimation filter needs.)
+MIN_SECONDS = 0.1
+
+
 def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
     """Read a mono WAV file.
 
@@ -150,7 +155,8 @@ def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
 
     Raises:
         OSError: if the file can't be opened.
-        BadWavFile: if it isn't a valid WAV file or has more than one channel.
+        BadWavFile: if it isn't a valid WAV file, has more than one channel,
+            or is shorter than MIN_SECONDS.
     """
     try:
         rate, data = wavfile.read(path)
@@ -158,4 +164,9 @@ def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
         raise BadWavFile(f"{path}: not a readable WAV file ({exc})") from exc
     if data.ndim != 1:
         raise BadWavFile(f"{path}: expected a mono WAV, got {data.shape[1]} channels")
+    if len(data) < MIN_SECONDS * rate:
+        raise BadWavFile(
+            f"{path}: recording too short ({len(data)} samples, {len(data) / rate:.3f} s);"
+            f" need at least {MIN_SECONDS} s"
+        )
     return int(rate), data
