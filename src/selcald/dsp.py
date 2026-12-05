@@ -4,11 +4,13 @@
 
 import operator
 from collections.abc import Mapping
+from os import PathLike
 from typing import Any
 
 import numpy as np
 import numpy.typing as npt
 from scipy import signal
+from scipy.io import wavfile
 
 
 def tone(freq: float, n_samples: int, rate: float, amp: float = 1.0) -> npt.NDArray[np.float64]:
@@ -58,7 +60,15 @@ CORRELATOR_DECIMATION: Mapping[int, int] = {
 }
 
 
-class UnsupportedSampleRate(ValueError):
+class InputError(ValueError):
+    """The input recording can't be analysed (bad file, format or rate)."""
+
+
+class BadWavFile(InputError):
+    """The file isn't a readable mono WAV recording."""
+
+
+class UnsupportedSampleRate(InputError):
     """The input sample rate has no entry in the decimation table."""
 
     def __init__(self, rate: int) -> None:
@@ -119,3 +129,22 @@ def pink_noise(nrows: int, ncols: int = 16,
     array = array[last, np.arange(ncols)]
 
     return array.sum(axis=1) - ncols / 2
+
+
+def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
+    """Read a mono WAV file.
+
+    Returns:
+        The sample rate in Hz and the 1-D sample array (dtype as stored).
+
+    Raises:
+        OSError: if the file can't be opened.
+        BadWavFile: if it isn't a valid WAV file or has more than one channel.
+    """
+    try:
+        rate, data = wavfile.read(path)
+    except ValueError as exc:
+        raise BadWavFile(f"{path}: not a readable WAV file ({exc})") from exc
+    if data.ndim != 1:
+        raise BadWavFile(f"{path}: expected a mono WAV, got {data.shape[1]} channels")
+    return int(rate), data

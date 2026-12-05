@@ -1,14 +1,10 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Run with "ipython -i --matplotlib=qt analyze.py <file>.wav"
-#
 from __future__ import print_function
-import sys
 import numpy as np
 from scipy import signal
 import matplotlib.pyplot as plt
-from scipy.io.wavfile import read
 from math import log10
 
 from selcald import dsp
@@ -22,19 +18,21 @@ AMPLITUDE = 32767.0  # Template peak (full-scale int16)
 
 # analyze wav file
 def analyze(file_name):
-    try:
-        sig_rate, sig_noise = read(file_name)
-    except Exception:
-        print('Error opening {}'.format(file_name))
-        return
+    """Correlate a recording against each SELCAL tone over the whole file.
+
+    Prints one log10 correlation score per tone and returns a figure with
+    one correlation trace per tone.
+
+    Raises:
+        OSError: if the file can't be opened.
+        selcald.dsp.InputError: if it isn't a mono WAV file or its sample
+            rate isn't supported.
+    """
+    sig_rate, sig_noise = dsp.read_wav(file_name)
 
     print('file: ', file_name, ' rate: ', sig_rate, ' len: ', len(sig_noise))
 
-    try:
-        sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, dsp.CORRELATOR_DECIMATION)
-    except dsp.UnsupportedSampleRate as exc:
-        print(exc)
-        return
+    sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, dsp.CORRELATOR_DECIMATION)
     print('length after decimation: ', len(sig_noise))
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
@@ -53,8 +51,5 @@ def analyze(file_name):
         ax.axis('off')
 
     fig.set_tight_layout(True)
-    fig.show()
+    return fig
 
-
-if __name__ == "__main__":
-    analyze(sys.argv[1])

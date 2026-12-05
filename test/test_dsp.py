@@ -3,6 +3,8 @@
 import numpy as np
 import pytest
 
+from pathlib import Path
+
 from selcald import dsp
 
 
@@ -171,3 +173,38 @@ def test_pink_noise_spectrum_falls_about_10db_per_decade() -> None:
 def test_pink_noise_rejects_empty_shape(nrows: int, ncols: int) -> None:
     with pytest.raises(ValueError):
         dsp.pink_noise(nrows, ncols)
+
+
+# --- read_wav -------------------------------------------------------------------
+
+def test_read_wav_returns_rate_and_mono_samples(sample_wav_11k: Path) -> None:
+    rate, data = dsp.read_wav(sample_wav_11k)
+    assert rate == 11025 and type(rate) is int
+    assert data.ndim == 1 and len(data) == 29237
+
+
+def test_read_wav_rejects_stereo(tmp_path: Path) -> None:
+    from scipy.io import wavfile
+
+    wav = tmp_path / "stereo.wav"
+    wavfile.write(wav, 11025, np.zeros((100, 2), dtype=np.int16))
+    with pytest.raises(dsp.BadWavFile, match="expected a mono WAV, got 2 channels"):
+        dsp.read_wav(wav)
+
+
+def test_read_wav_rejects_non_wav(tmp_path: Path) -> None:
+    junk = tmp_path / "junk.wav"
+    junk.write_text("hello, not audio")
+    with pytest.raises(dsp.BadWavFile, match="junk.wav"):
+        dsp.read_wav(junk)
+
+
+def test_read_wav_missing_file_is_oserror(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        dsp.read_wav(tmp_path / "missing.wav")
+
+
+def test_input_errors_share_a_base_class() -> None:
+    assert issubclass(dsp.BadWavFile, dsp.InputError)
+    assert issubclass(dsp.UnsupportedSampleRate, dsp.InputError)
+    assert issubclass(dsp.InputError, ValueError)

@@ -1,15 +1,11 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Run with "ipython -i --matplotlib=qt spectrum.py <file>.wav"
-#
 from __future__ import print_function
-import sys
 from collections.abc import Mapping
 import numpy as np
 from scipy import signal
 import matplotlib.pyplot as plt
-from scipy.io.wavfile import read
 
 from selcald import dsp
 from selcald.tones import Tone
@@ -26,19 +22,18 @@ DECIMATION: Mapping[int, int] = {
 
 # wav file spectrum
 def spectrum(file_name):
-    try:
-        sig_rate, sig_noise = read(file_name)
-    except Exception:
-        print('Error opening {}'.format(file_name))
-        return
+    """Plot the power spectrum of a recording with the SELCAL tones marked.
+
+    Raises:
+        OSError: if the file can't be opened.
+        selcald.dsp.InputError: if it isn't a mono WAV file or its sample
+            rate isn't supported.
+    """
+    sig_rate, sig_noise = dsp.read_wav(file_name)
 
     print('file: ', file_name, ' rate: ', sig_rate, ' len: ', len(sig_noise))
 
-    try:
-        sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, DECIMATION)
-    except dsp.UnsupportedSampleRate as exc:
-        print(exc)
-        return
+    sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, DECIMATION)
     print('length after decimation: ', len(sig_noise))
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
@@ -46,6 +41,7 @@ def spectrum(file_name):
     sig_f, welch_spec = signal.welch(sig_noise, sig_rate, nperseg=2048,
                                      nfft=65536, scaling='spectrum')
 
+    fig = plt.figure()
     plt.title(file_name)
     plt.xlabel('frequency [Hz]')
     plt.ylabel('PSD')
@@ -61,8 +57,5 @@ def spectrum(file_name):
     plt.loglog(sig_f, welch_spec)
     plt.axhline(np.average(welch_spec), color='r')
 
-    plt.show()
+    return fig
 
-
-if __name__ == "__main__":
-    spectrum(sys.argv[1])

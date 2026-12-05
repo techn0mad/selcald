@@ -37,6 +37,9 @@ dependencies = [
 # Live audio capture (stream.py). Needs the PortAudio system library.
 audio = ["pyaudio>=0.2.14"]
 
+[project.scripts]
+selcald = "selcald.cli:main"
+
 [project.urls]
 Source = "https://github.com/techn0mad/selcald"
 Issues = "https://github.com/techn0mad/selcald/issues"

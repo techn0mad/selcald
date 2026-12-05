@@ -1,13 +1,9 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Run with "ipython --matplotlib=qt receiver.py <file>.wav"
-#
 from __future__ import print_function
-import sys
 import numpy as np
 from scipy import signal
-from scipy.io.wavfile import read
 from math import log10
 
 from matplotlib import pyplot as plt
@@ -26,19 +22,21 @@ AMPLITUDE = 32767.0  # Template peak (full-scale int16)
 
 # analyze wav file by chunks
 def receiver(file_name):
-    try:
-        sig_rate, sig_noise = read(file_name)
-    except Exception:
-        print('Error opening {}'.format(file_name))
-        return
+    """Correlate a recording against each SELCAL tone frame by frame.
+
+    Prints a table of per-frame log10 correlation scores, bracketing the
+    two strongest tones in each frame, and returns a 3-D surface figure.
+
+    Raises:
+        OSError: if the file can't be opened.
+        selcald.dsp.InputError: if it isn't a mono WAV file or its sample
+            rate isn't supported.
+    """
+    sig_rate, sig_noise = dsp.read_wav(file_name)
 
     print('file: ', file_name, ' rate: ', sig_rate, ' len: ', len(sig_noise))
 
-    try:
-        sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, dsp.CORRELATOR_DECIMATION)
-    except dsp.UnsupportedSampleRate as exc:
-        print(exc)
-        return
+    sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, dsp.CORRELATOR_DECIMATION)
     print('length after decimation: ', len(sig_noise))
 
     frame_len = int(sig_rate * FRAME_TIME)
@@ -117,8 +115,5 @@ def receiver(file_name):
 
     ax.view_init(30, -130)
 
-    plt.show()
+    return fig
 
-
-if __name__ == "__main__":
-    receiver(sys.argv[1])

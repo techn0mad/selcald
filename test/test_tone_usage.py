@@ -52,8 +52,7 @@ def test_spectrum_marks_every_tone(sample_wav_11k: Path, monkeypatch: pytest.Mon
 
 
 def test_analyze_plots_one_panel_per_tone(sample_wav_11k: Path) -> None:
-    analyze.analyze(str(sample_wav_11k))
-    axes = plt.gcf().axes
+    axes = analyze.analyze(str(sample_wav_11k)).axes
     plt.close("all")
     assert len(axes) == len(Tone)
     assert all(len(ax.lines) == 2 for ax in axes)  # correlation + its average

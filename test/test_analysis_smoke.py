@@ -47,10 +47,13 @@ def test_spectrum_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.
     assert "length after decimation" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("module", ["selcald.correlate", "selcald.match_frequency", "selcald.match_response"])
-def test_exploration_script_runs(module: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.chdir(tmp_path)
-    runpy.run_module(module, run_name="__main__")
+EXAMPLES = Path(__file__).parent.parent / "examples"
+
+
+@pytest.mark.parametrize("script", ["correlate.py", "match_frequency.py", "match_response.py"])
+def test_example_script_runs(script: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)  # correlate.py writes test.wav to the cwd
+    runpy.run_path(str(EXAMPLES / script), run_name="__main__")
 
 
 def test_analyze_ranks_transmitted_tones_highest(sample_wav_11k: Path,
@@ -67,12 +70,36 @@ def test_analyze_ranks_transmitted_tones_highest(sample_wav_11k: Path,
     assert set(top4) == set("ABCD")
 
 
-@pytest.mark.parametrize("run", [analyze, receiver, spectrum], ids=["analyze", "receiver", "spectrum"])
-def test_unsupported_sample_rate_is_reported(run: Any, tmp_path: Path,
-                                             capsys: pytest.CaptureFixture[str]) -> None:
+TOOLS = [analyze, receiver, spectrum]
+TOOL_IDS = ["analyze", "receiver", "spectrum"]
+
+
+@pytest.mark.parametrize("run", TOOLS, ids=TOOL_IDS)
+def test_unsupported_sample_rate_raises(run: Any, tmp_path: Path) -> None:
     from scipy.io import wavfile
+
+    from selcald.dsp import UnsupportedSampleRate
 
     wav = tmp_path / "8k.wav"
     wavfile.write(wav, 8000, np.zeros(8000, dtype=np.int16))
-    assert run(str(wav)) is None
-    assert "Sample rate 8000 not supported." in capsys.readouterr().out
+    with pytest.raises(UnsupportedSampleRate, match="Sample rate 8000 not supported."):
+        run(str(wav))
+
+
+@pytest.mark.parametrize("run", TOOLS, ids=TOOL_IDS)
+def test_missing_file_raises(run: Any, tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        run(str(tmp_path / "nope.wav"))
+
+
+@pytest.mark.parametrize("run", TOOLS, ids=TOOL_IDS)
+def test_tool_returns_figure_without_showing_it(run: Any, sample_wav_11k: Path,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    from matplotlib.figure import Figure
+
+    shown: list[str] = []
+    monkeypatch.setattr(plt, "show", lambda *a, **k: shown.append("plt.show"))
+    monkeypatch.setattr(Figure, "show", lambda *a, **k: shown.append("fig.show"))
+    fig = run(str(sample_wav_11k))
+    assert isinstance(fig, Figure) and fig.axes
+    assert shown == []

@@ -19,3 +19,13 @@ def test_uses_shared_tone_table() -> None:
 ])
 def test_calc_bin_error_matches_recorded_results(rate: int, size: int, error: float) -> None:
     assert SelcalParams(rate).calc_bin_error(size) == pytest.approx(error, abs=1e-9)
+
+
+def test_search_err_works_as_a_library_call(capsys: pytest.CaptureFixture[str]) -> None:
+    # Used to read module globals `params` and `rate` that only exist under __main__.
+    results = SelcalParams(44100).search_err(int(44100 / 9))
+    size, error = results[0]
+    assert size == 4580 and error == pytest.approx(-3.60366543025, abs=1e-9)
+    assert [s for s, _ in results] == sorted((s for s, _ in results), reverse=True)
+    first = capsys.readouterr().out.splitlines()[0]
+    assert first.startswith("rate:  44100  size  4580  time ")

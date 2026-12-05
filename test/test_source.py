@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).parent.parent / "src" / "selcald"
-MODULES = sorted(SRC.glob("*.py"))
+ROOT = Path(__file__).parent.parent
+MODULES = sorted([*(ROOT / "src" / "selcald").glob("*.py"), *(ROOT / "examples").glob("*.py")])
 
 
 @pytest.mark.parametrize("path", MODULES, ids=lambda p: p.name)

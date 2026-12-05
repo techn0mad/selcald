@@ -1,8 +1,11 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Run with "ipython -i --matplotlib=qt correlate.py"
-#
+"""Plot how the matched-filter response around 660 Hz narrows as the
+template grows from 32 to 256 cycles.
+
+Run with: uv run python examples/match_response.py
+"""
 from __future__ import print_function
 import numpy as np
 from scipy import signal
@@ -43,4 +46,4 @@ for length in [32, 64, 100, 128, 256]:
     ax.margins(0, 0.1)
 
 fig.set_tight_layout(True)
-fig.show()
+plt.show()

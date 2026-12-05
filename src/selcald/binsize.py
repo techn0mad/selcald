@@ -19,6 +19,7 @@ class SelcalParams:
 
     """
     def __init__(self, samplerate):
+        self.rate = samplerate
         self.samplerate = samplerate * 1.0
         self.selcal_tones = [tone.frequency for tone in Tone]
         self.log_tone_step = 0.045
@@ -99,51 +100,49 @@ class SelcalParams:
 
     def search_err(self, upper_bound):
         """
-        Search sample sizes starting from a given upper bound to a
-        set lower bound, recursively. Return when the upper bound
-        equals the lower bound.
+        Repeatedly find the sample size with the lowest bin error between
+        a lower bound (samplerate / 40) and the previous best size,
+        starting below ``upper_bound``, printing each result.
 
+        Returns:
+            The (size, error) pairs found, from largest size to smallest.
         """
+        results = []
         lower_bound = int(self.samplerate / 40)
-        if upper_bound > lower_bound:
+        while upper_bound > lower_bound:
             min_err = 10000.0
             min_size = upper_bound
             for size in range(lower_bound, upper_bound):
-                err = params.calc_bin_error(size)
+                err = self.calc_bin_error(size)
                 if err < min_err:
                     min_err = err
                     min_size = size
 
             print("rate: ",
-                  rate,
+                  self.rate,
                   " size ",
                   min_size,
                   " time ",
-                  (min_size * 1.0 / rate),
+                  (min_size * 1.0 / self.rate),
                   " error ",
                   min_err)
-            self.search_err(min_size)
+            results.append((min_size, min_err))
+            upper_bound = min_size
+        return results
 
 
-if __name__ == '__main__':
-    _samplerates = [44100, 32000, 22050, 16000, 11025, 8000, 4000]
-    for rate in _samplerates:
+DEFAULT_RATES = (44100, 32000, 22050, 16000, 11025, 8000, 4000)
+
+
+def report(rates=DEFAULT_RATES):
+    """Search each sample rate for low-error block sizes, then print the
+    per-tone bin error for the best block size found at each rate."""
+    best = []
+    for rate in rates:
         params = SelcalParams(rate)
-        upper_bound = int(rate / 9)
-        params.search_err(upper_bound)
+        results = params.search_err(int(rate / 9))
         print()
-
-    # rate:  44100  size  4580  time  0.103854875283  error  -3.60366543025
-    params.print_bin_error(44100, 4580)
-    # rate:  32000  size  3553  time  0.11103125  error  -3.36174781256
-    params.print_bin_error(32000, 3553)
-    # rate:  22050  size  2290  time  0.103854875283  error  -3.60366543025
-    params.print_bin_error(22050, 2290)
-    # rate:  16000  size  1662  time  0.103875  error  -2.49558719312
-    params.print_bin_error(16000, 1662)
-    # rate:  11025  size  1145  time  0.103854875283  error  -3.60366543025
-    params.print_bin_error(11025, 1145)
-    # rate:  8000  size  831  time  0.103875  error  -2.49558719312
-    params.print_bin_error(8000, 831)
-    # rate:  4000  size  361  time  0.09025  error  -1.53481794027
-    params.print_bin_error(4000, 361)
+        if results:
+            best.append((params, rate, results[0][0]))
+    for params, rate, size in best:
+        params.print_bin_error(rate, size)

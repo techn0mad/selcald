@@ -1,8 +1,11 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Run with "ipython -i --matplotlib=qt match_frequency.py"
-#
+"""Plot the matched-filter response of 2000-sample reference tones
+against test tones swept +/-20 Hz around five carriers.
+
+Run with: uv run python examples/match_frequency.py
+"""
 from __future__ import print_function
 import numpy as np
 from scipy import signal
@@ -42,4 +45,4 @@ for carrier in [312, 473, 716, 1084, 1479]:
     ax.margins(0, 0.1)
 
 fig.set_tight_layout(True)
-fig.show()
+plt.show()

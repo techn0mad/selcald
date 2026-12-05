@@ -77,11 +77,12 @@ def test_chunks_to_array_empty() -> None:
     assert out.dtype == np.int16 and out.shape == (0,)
 
 
-def test_main_records_to_wav(fake_pyaudio: types.SimpleNamespace, tmp_path: Path) -> None:
-    from selcald.stream import CHUNKSIZE, RATE, main
+def test_record_command_writes_wav(fake_pyaudio: types.SimpleNamespace, tmp_path: Path) -> None:
+    from selcald.cli import main
+    from selcald.stream import CHUNKSIZE, RATE
 
     out = tmp_path / "capture.wav"
-    assert main([str(out), "--seconds", "0.1"]) == 0
+    assert main(["record", str(out), "--seconds", "0.1"]) == 0
 
     rate, data = wavfile.read(out)
     n_chunks = int(RATE / CHUNKSIZE * 0.1)
@@ -92,12 +93,12 @@ def test_main_records_to_wav(fake_pyaudio: types.SimpleNamespace, tmp_path: Path
     assert fake_pyaudio.terminated
 
 
-def test_main_without_pyaudio_explains(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
-                                       capsys: pytest.CaptureFixture[str]) -> None:
-    from selcald.stream import main
+def test_record_without_pyaudio_explains(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                                         capsys: pytest.CaptureFixture[str]) -> None:
+    from selcald.cli import main
 
     monkeypatch.setitem(sys.modules, "pyaudio", None)
-    assert main([str(tmp_path / "x.wav")]) != 0
+    assert main(["record", str(tmp_path / "x.wav")]) == 2
     assert "selcald[audio]" in capsys.readouterr().err
     assert not (tmp_path / "x.wav").exists()
 
@@ -124,10 +125,10 @@ def test_stream_closed_even_if_stop_fails(fake_pyaudio: types.SimpleNamespace) -
 
 @pytest.mark.parametrize("seconds", ["0", "-1"])
 def test_nonpositive_seconds_rejected(seconds: str, tmp_path: Path) -> None:
-    from selcald.stream import main
+    from selcald.cli import main
 
     with pytest.raises(SystemExit) as exc:
-        main([str(tmp_path / "x.wav"), "--seconds", seconds])
+        main(["record", str(tmp_path / "x.wav"), "--seconds", seconds])
     assert exc.value.code == 2
     assert not (tmp_path / "x.wav").exists()
 
@@ -135,10 +136,11 @@ def test_nonpositive_seconds_rejected(seconds: str, tmp_path: Path) -> None:
 def test_broken_pyaudio_install_is_not_reported_as_missing(monkeypatch: pytest.MonkeyPatch,
                                                            tmp_path: Path) -> None:
     import selcald.stream as stream
+    from selcald.cli import main
 
     def broken(**kwargs: object) -> None:
         raise ImportError("dlopen(libportaudio.dylib): image not found")
 
     monkeypatch.setattr(stream, "record", broken)
     with pytest.raises(ImportError, match="libportaudio"):
-        stream.main([str(tmp_path / "x.wav")])
+        main(["record", str(tmp_path / "x.wav")])
