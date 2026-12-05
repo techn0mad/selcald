@@ -47,10 +47,13 @@ def test_spectrum_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.
     assert "length after decimation" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("module", ["selcald.correlate", "selcald.match_frequency", "selcald.match_response"])
-def test_exploration_script_runs(module: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.chdir(tmp_path)
-    runpy.run_module(module, run_name="__main__")
+EXAMPLES = Path(__file__).parent.parent / "examples"
+
+
+@pytest.mark.parametrize("script", ["correlate.py", "match_frequency.py", "match_response.py"])
+def test_example_script_runs(script: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)  # correlate.py writes test.wav to the cwd
+    runpy.run_path(str(EXAMPLES / script), run_name="__main__")
 
 
 def test_analyze_ranks_transmitted_tones_highest(sample_wav_11k: Path,

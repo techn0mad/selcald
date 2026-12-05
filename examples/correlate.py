@@ -1,8 +1,11 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Run with "ipython -i --matplotlib=qt correlate.py"
-#
+"""Cross-correlate a pulsed Alfa tone buried in pink noise against a
+reference tone, plot each stage, and write the noisy signal to test.wav.
+
+Run with: uv run python examples/correlate.py
+"""
 from __future__ import print_function
 import numpy as np
 from scipy import signal
@@ -51,6 +54,6 @@ ax_corr.set_title('Cross-correlated with Reference')
 ax_orig.margins(0, 0.1)
 
 fig.set_tight_layout(True)
-fig.show()
+plt.show()
 
 write('test.wav', 44100, sig_noise)
