@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Shared signal-processing helpers."""
 
+import math
 import operator
 from collections.abc import Mapping
 from os import PathLike
@@ -30,6 +31,16 @@ def tone(freq: float, n_samples: int, rate: float, amp: float = 1.0) -> npt.NDAr
         raise ValueError(f"n_samples must be >= 0, got {n}")
     t = np.arange(n) / rate
     return amp * np.sin(2 * np.pi * freq * t)
+
+
+def log_correlation(samples: npt.ArrayLike, template: npt.ArrayLike) -> float:
+    """log10 of the summed magnitude of the cross-correlation of ``samples``
+    with ``template`` (same-length output); ``-inf`` if they don't correlate
+    at all, e.g. for digital silence."""
+    x = np.asarray(samples, dtype=np.float64)
+    t = np.asarray(template, dtype=np.float64)
+    total = float(np.abs(signal.correlate(x, t, mode="same")).sum())
+    return math.log10(total) if total > 0 else -math.inf
 
 
 def bandpass(

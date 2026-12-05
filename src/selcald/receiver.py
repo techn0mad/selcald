@@ -1,12 +1,11 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-from math import log10
+import math
 
 import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
-from scipy import signal
 
 from selcald import dsp
 from selcald.tones import Tone
@@ -39,7 +38,7 @@ def receiver(file_name: str) -> Figure:
     print("length after decimation: ", len(sig_noise))
 
     frame_len = int(sig_rate * FRAME_TIME)
-    frames = int((len(sig_noise) / frame_len) + 1)
+    frames = math.ceil(len(sig_noise) / frame_len)  # no empty trailing frame
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
@@ -68,27 +67,17 @@ def receiver(file_name: str) -> Figure:
         corr = np.zeros(len(TONES))
 
         for tone in range(0, len(TONES)):
-            corr[tone] = log10(
-                np.abs(signal.correlate(sig_noise[beg:end], template[tone], mode="same")).sum()
-            )
+            corr[tone] = dsp.log_correlation(sig_noise[beg:end], template[tone])
             Z[frame, tone] = corr[tone]
 
-        max1 = 0.0
-        for tone in range(0, len(TONES)):
-            if corr[tone] > max1:
-                max1 = corr[tone]
-                max1idx = tone
-
-        max2 = 0.0
-        for tone in range(0, len(TONES)):
-            if tone != max1idx and corr[tone] > max2:
-                max2 = corr[tone]
-                max2idx = tone
+        # The two strongest tones (first one wins ties); silent (-inf) tones never count.
+        ranked = np.argsort(-corr, kind="stable")
+        strongest = [int(t) for t in ranked if np.isfinite(corr[t])][:2]
 
         print(f"{frame:6d}: ", end="")
         avg = np.mean(corr)
         for tone in range(0, len(TONES)):
-            if tone in (max1idx, max2idx):
+            if tone in strongest:
                 print(f"[{corr[tone]:2.2f}]", end="")
             else:
                 if corr[tone] > avg:
@@ -98,6 +87,8 @@ def receiver(file_name: str) -> Figure:
 
         print(f" {avg:2.2f}")
 
+    # Leave silent (-inf) cells out of the surface.
+    Z[~np.isfinite(Z)] = np.nan
     ax.plot_surface(X, Y, Z, rstride=1, cstride=1000, color="w", shade=True, lw=0.5)
     # ax.plot_wireframe(X, Y, Z, rstride=1, cstride=1000, lw=.5)
 
