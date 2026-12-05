@@ -8,11 +8,11 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from selcald import dsp
-from selcald.tones import Tone
+from selcald.tones import SELCAL16
 
 FRAME_TIME = dsp.FRAME_SECONDS  # Frame time in seconds
 
-TONES = [tone.frequency for tone in Tone]
+TONES = [tone.frequency for tone in SELCAL16]
 
 FILTER_LEN = 1000  # Samples
 AMPLITUDE = 32767.0  # Template peak (full-scale int16)

@@ -9,7 +9,7 @@ Calculate the optimum bin sizes to fit the selcal tone assignments
 import math
 from collections.abc import Iterable
 
-from selcald.tones import Tone
+from selcald.tones import SELCAL16
 
 
 class SelcalParams:
@@ -23,7 +23,7 @@ class SelcalParams:
     def __init__(self, samplerate: int) -> None:
         self.rate = samplerate
         self.samplerate = samplerate * 1.0
-        self.selcal_tones = [tone.frequency for tone in Tone]
+        self.selcal_tones = [tone.frequency for tone in SELCAL16]
         self.log_tone_step = 0.045
         self.log_tone_tolerance = 0.0015
         self.tone_lower: dict[int, float] = {}

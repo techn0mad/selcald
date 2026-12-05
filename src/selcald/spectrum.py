@@ -9,7 +9,7 @@ from matplotlib.figure import Figure
 from scipy import signal
 
 from selcald import dsp
-from selcald.tones import Tone
+from selcald.tones import SELCAL16
 
 # input rate -> decimation factor. scipy.signal.decimate's anti-alias filter
 # passes up to 0.8 x the new Nyquist frequency, so the decimated rate must be
@@ -61,7 +61,7 @@ def spectrum(file_name: str) -> Figure:
     plt.ylabel("PSD")
     plt.xlim(270, 1700)
     plt.ylim(1e-2, 1e7)
-    for tone in Tone:
+    for tone in SELCAL16:
         plt.axvline(tone.frequency, color="g")
         plt.axvspan(tone.frequency * 0.98, tone.frequency * 1.02, facecolor="r", alpha=0.5)
     plt.grid()

@@ -7,7 +7,7 @@ from matplotlib.figure import Figure
 from scipy import signal
 
 from selcald import dsp
-from selcald.tones import Tone
+from selcald.tones import SELCAL16
 
 FRAME = 0.1  # Frame time in seconds
 
@@ -37,7 +37,7 @@ def analyze(file_name: str) -> Figure:
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
     correlations = []
-    for tone in Tone:
+    for tone in SELCAL16:
         template = dsp.tone(tone.frequency, FLT_LEN, sig_rate, amp=AMPLITUDE)
         corr = np.abs(signal.correlate(sig_noise, template, mode="same"))
         correlations.append(corr)

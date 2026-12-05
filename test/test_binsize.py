@@ -3,11 +3,11 @@
 import pytest
 
 from selcald.binsize import SelcalParams
-from selcald.tones import Tone
+from selcald.tones import SELCAL16
 
 
 def test_uses_shared_tone_table() -> None:
-    assert SelcalParams(44100).selcal_tones == [t.frequency for t in Tone]
+    assert SelcalParams(44100).selcal_tones == [t.frequency for t in SELCAL16]
 
 
 # Results recorded in binsize.py's __main__ block.
