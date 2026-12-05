@@ -6,10 +6,9 @@ against test tones swept +/-20 Hz around five carriers.
 
 Run with: uv run python examples/match_frequency.py
 """
-from __future__ import print_function
+import matplotlib.pyplot as plt
 import numpy as np
 from scipy import signal
-import matplotlib.pyplot as plt
 
 from selcald import dsp
 
@@ -35,7 +34,7 @@ for carrier in [312, 473, 716, 1084, 1479]:
         resp = np.abs(signal.correlate(sig, sig_tx, mode='same'))
         response.append(resp.sum())
 
-    ax.semilogy(freqs, response, label='tone = {}'.format(carrier))
+    ax.semilogy(freqs, response, label=f'tone = {carrier}')
     ax.set_title('Matched filter response')
 
     # ax.axvline(626.67, ls=':')  # Guardband markers

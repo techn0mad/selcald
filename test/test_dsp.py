@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
+from pathlib import Path
+
 import numpy as np
 import pytest
-
-from pathlib import Path
 
 from selcald import dsp
 

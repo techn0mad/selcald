@@ -6,10 +6,9 @@ reference tone, plot each stage, and write the noisy signal to test.wav.
 
 Run with: uv run python examples/correlate.py
 """
-from __future__ import print_function
+import matplotlib.pyplot as plt
 import numpy as np
 from scipy import signal
-import matplotlib.pyplot as plt
 from scipy.io.wavfile import write
 
 from selcald import dsp

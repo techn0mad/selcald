@@ -5,7 +5,6 @@
 Calculate the optimum bin sizes to fit the selcal tone assignments
 
 '''
-from __future__ import print_function
 import math
 
 from selcald.tones import Tone

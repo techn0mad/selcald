@@ -1,11 +1,11 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-from __future__ import print_function
 from collections.abc import Mapping
+
+import matplotlib.pyplot as plt
 import numpy as np
 from scipy import signal
-import matplotlib.pyplot as plt
 
 from selcald import dsp
 from selcald.tones import Tone

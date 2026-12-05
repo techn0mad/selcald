@@ -1,11 +1,11 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-from __future__ import print_function
+from math import log10
+
+import matplotlib.pyplot as plt
 import numpy as np
 from scipy import signal
-import matplotlib.pyplot as plt
-from math import log10
 
 from selcald import dsp
 from selcald.tones import Tone
@@ -42,7 +42,7 @@ def analyze(file_name):
         template = dsp.tone(tone.frequency, FLT_LEN, sig_rate, amp=AMPLITUDE)
         corr = np.abs(signal.correlate(sig_noise, template, mode='same'))
         correlations.append(corr)
-        print('{}: {}'.format(tone.letter, log10(corr.sum())))
+        print(f'{tone.letter}: {log10(corr.sum())}')
 
     fig, axes = plt.subplots(len(correlations), 1, sharex=True, sharey=True)
     for ax, corr in zip(axes, correlations):

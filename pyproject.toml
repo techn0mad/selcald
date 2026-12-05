@@ -57,9 +57,29 @@ packages = ["src/selcald"]
 
 [dependency-groups]
 dev = [
+    "mypy>=1.13",
+    "pre-commit>=4",
     "pytest>=8",
+    "ruff>=0.15",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["test"]
 addopts = ["--import-mode=importlib", "-ra"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# The behave scaffolding in features/ is unimplemented; lint it once it's kept.
+extend-exclude = ["features"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "UP",      # pyupgrade
+    "B",       # flake8-bugbear
+    "NPY",     # NumPy-specific rules
+    "SIM",     # flake8-simplify
+]

@@ -1,13 +1,11 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-from __future__ import print_function
-import numpy as np
-from scipy import signal
 from math import log10
 
+import numpy as np
 from matplotlib import pyplot as plt
-from mpl_toolkits.mplot3d import Axes3D
+from scipy import signal
 
 from selcald import dsp
 from selcald.tones import Tone
@@ -88,18 +86,18 @@ def receiver(file_name):
                 max2 = corr[tone]
                 max2idx = tone
 
-        print('{0:6d}: '.format(frame), end='')
+        print(f'{frame:6d}: ', end='')
         avg = np.mean(corr)
         for tone in range(0, len(TONES)):
             if tone == max1idx or tone == max2idx:
-                print('[{0:2.2f}]'.format(corr[tone]), end='')
+                print(f'[{corr[tone]:2.2f}]', end='')
             else:
                 if corr[tone] > avg:
-                    print(' {0:2.2f} '.format(corr[tone]), end='')
+                    print(f' {corr[tone]:2.2f} ', end='')
                 else:
                     print('   .   ', end='')
 
-        print(' {0:2.2f}'.format(avg))
+        print(f' {avg:2.2f}')
 
     ax.plot_surface(X, Y, Z, rstride=1, cstride=1000, color='w', shade=True,
                     lw=.5)
