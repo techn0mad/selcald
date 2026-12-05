@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Run with "ipython -i --matplotlib=qt analyze.py <file>.wav"
 #
 from __future__ import print_function
@@ -9,6 +12,8 @@ import matplotlib.pyplot as plt
 from scipy.io.wavfile import read
 from scipy.signal import butter, lfilter
 from math import log10
+
+from selcald import dsp
 
 FRAME = 0.1  # Frame time in seconds
 
@@ -30,6 +35,7 @@ Romeo = 1333.5
 Sierra = 1479.1
 
 FLT_LEN = 2000  # Samples
+AMPLITUDE = 32767.0  # Template peak (full-scale int16)
 
 
 # Shamelessly lifted from
@@ -46,17 +52,6 @@ def butter_bandpass_filter(data, lowcut, highcut, fs, order=5):
     b, a = butter_bandpass(lowcut, highcut, fs, order=order)
     y = lfilter(b, a, data)
     return y
-
-
-# tone synthesis
-def note(freq, cycles, amp=32767.0, rate=44100):
-    len = cycles * (1.0/rate)
-    t = np.linspace(0, len, len * rate)
-    if freq is 0:
-        data = np.zeros(int(len * rate))
-    else:
-        data = np.sin(2 * np.pi * freq * t) * amp
-    return data.astype(int)
 
 
 # analyze wav file
@@ -83,27 +78,27 @@ def analyze(file_name):
 
     if decimate > 1:
         sig_noise = signal.decimate(sig_noise, decimate)
-        sig_rate = sig_rate / decimate
+        sig_rate = sig_rate // decimate
     print('length after decimation: ', len(sig_noise))
 
     sig_noise = butter_bandpass_filter(sig_noise, 270, 1700, sig_rate, order=8)
 
-    sigA = note(Alpha, FLT_LEN, rate=sig_rate)
-    sigB = note(Bravo, FLT_LEN, rate=sig_rate)
-    sigC = note(Charlie, FLT_LEN, rate=sig_rate)
-    sigD = note(Delta, FLT_LEN, rate=sig_rate)
-    sigE = note(Echo, FLT_LEN, rate=sig_rate)
-    sigF = note(Foxtrot, FLT_LEN, rate=sig_rate)
-    sigG = note(Golf, FLT_LEN, rate=sig_rate)
-    sigH = note(Hotel, FLT_LEN, rate=sig_rate)
-    sigJ = note(Juliette, FLT_LEN, rate=sig_rate)
-    sigK = note(Kilo, FLT_LEN, rate=sig_rate)
-    sigL = note(Lima, FLT_LEN, rate=sig_rate)
-    sigM = note(Mike, FLT_LEN, rate=sig_rate)
-    sigP = note(Papa, FLT_LEN, rate=sig_rate)
-    sigQ = note(Quebec, FLT_LEN, rate=sig_rate)
-    sigR = note(Romeo, FLT_LEN, rate=sig_rate)
-    sigS = note(Sierra, FLT_LEN, rate=sig_rate)
+    sigA = dsp.tone(Alpha, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigB = dsp.tone(Bravo, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigC = dsp.tone(Charlie, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigD = dsp.tone(Delta, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigE = dsp.tone(Echo, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigF = dsp.tone(Foxtrot, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigG = dsp.tone(Golf, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigH = dsp.tone(Hotel, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigJ = dsp.tone(Juliette, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigK = dsp.tone(Kilo, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigL = dsp.tone(Lima, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigM = dsp.tone(Mike, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigP = dsp.tone(Papa, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigQ = dsp.tone(Quebec, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigR = dsp.tone(Romeo, FLT_LEN, sig_rate, amp=AMPLITUDE)
+    sigS = dsp.tone(Sierra, FLT_LEN, sig_rate, amp=AMPLITUDE)
 
     corrA = np.abs(signal.correlate(sig_noise, sigA, mode='same'))
     print('A: {}'.format(log10(corrA.sum())))

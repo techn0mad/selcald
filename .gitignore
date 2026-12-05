@@ -28,3 +28,13 @@ pip-log.txt
 
 #Mr Developer
 .mr.developer.cfg
+
+# Modern tooling
+.venv/
+.python-version
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage.*
+htmlcov/

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Run with "ipython -i --matplotlib=qt correlate.py"
 #
 from __future__ import print_function
@@ -6,6 +9,8 @@ import pandas as pd
 from scipy import signal
 import matplotlib.pyplot as plt
 from scipy.io.wavfile import write
+
+from selcald import dsp
 
 RATE = 44100
 Alpha = 312.6
@@ -33,20 +38,15 @@ def voss(nrows, ncols=16):
     array[rows, cols] = np.random.random(n)
 
     df = pd.DataFrame(array)
-    df.fillna(method='ffill', axis=0, inplace=True)
+    df = df.ffill(axis=0)
     total = df.sum(axis=1)
 
     return (total.values - (ncols/2))
 
 
-# tone synthesis
-def note(freq, len, amp=1, rate=RATE):
-    t = np.linspace(0, len, len * rate)
-    if freq is 0:
-        data = np.zeros(int(len * rate))
-    else:
-        data = np.sin(2*np.pi*freq*t)*amp
-    return data
+# tone synthesis: `seconds` long
+def note(freq, seconds, amp=1, rate=RATE):
+    return dsp.tone(freq, round(seconds * rate), rate, amp)
 
 
 sig = note(Alpha, 0.10)

@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
+# SPDX-License-Identifier: BSD-3-Clause
+
+[build-system]
+requires = ["hatchling>=1.27", "hatch-vcs>=0.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "selcald"
+dynamic = ["version"]
+description = "SELCAL (selective calling) tone decoder for HF aviation radio"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Larry Gadallah" }]
+keywords = ["dsp", "signal processing", "radio", "aviation", "selcal"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Communications :: Ham Radio",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+    "Topic :: Scientific/Engineering",
+]
+# matplotlib, pandas and bidict are imported by the current modules; they
+# should shrink to optional extras once tones/DSP code is consolidated.
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "matplotlib>=3.8",
+    "pandas>=2.2",
+    "bidict>=0.23",
+]
+
+[project.optional-dependencies]
+# Live audio capture (stream.py). Needs the PortAudio system library.
+audio = ["pyaudio>=0.2.14"]
+
+[project.urls]
+Source = "https://github.com/techn0mad/selcald"
+Issues = "https://github.com/techn0mad/selcald/issues"
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.build.targets.sdist]
+# Keep the sdist small: the recorded audio fixtures (~19 MB) and binary
+# reference documents stay in the repository only.
+exclude = ["/test/live", "/doc/*.pdf", "/doc/*.xls", "/doc/*.png", "/bitbucket-pipelines.yml"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/selcald"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+addopts = ["--import-mode=importlib", "-ra"]

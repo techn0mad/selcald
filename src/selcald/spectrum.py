@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Run with "ipython -i --matplotlib=qt spectrum.py <file>.wav"
 #
 from __future__ import print_function
@@ -67,7 +70,7 @@ def spectrum(file_name):
 
     if decimate > 1:
         sig_noise = signal.decimate(sig_noise, decimate)
-        sig_rate = sig_rate/decimate
+        sig_rate = sig_rate // decimate
     print('length after decimation: ', len(sig_noise))
 
     sig_noise = butter_bandpass_filter(sig_noise, 270, 1700, sig_rate, order=8)

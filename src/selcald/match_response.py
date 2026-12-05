@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Run with "ipython -i --matplotlib=qt correlate.py"
 #
 from __future__ import print_function
@@ -6,18 +9,14 @@ import numpy as np
 from scipy import signal
 import matplotlib.pyplot as plt
 
+from selcald import dsp
+
 RATE = 44100
 
 
-# tone synthesis
+# tone synthesis: `cycles` whole periods of `freq`
 def tone(freq, cycles, amp=1, rate=RATE):
-    len = cycles * (1.0/freq)
-    t = np.linspace(0, len, len * rate)
-    if freq is 0:
-        data = np.zeros(int(len * rate))
-    else:
-        data = np.sin(2 * np.pi * freq * t) * amp
-    return data
+    return dsp.tone(freq, round(cycles * rate / freq), rate, amp)
 
 
 freqs = range(600, 722, 2)  # Frequency range
