@@ -68,7 +68,15 @@ dev = [
 testpaths = ["test"]
 addopts = ["--import-mode=importlib", "-ra"]
 # New warnings fail the run; silence known-harmless ones per test.
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # matplotlib < 3.10 uses pyparsing APIs that pyparsing >= 3.3 deprecates.
+    # Only warnings attributed to matplotlib's or pyparsing's own modules are
+    # ignored; selcald calling a deprecated API is attributed to selcald and
+    # still fails.
+    "ignore::DeprecationWarning:matplotlib",
+    "ignore::DeprecationWarning:pyparsing",
+]
 
 [tool.ruff]
 line-length = 100
