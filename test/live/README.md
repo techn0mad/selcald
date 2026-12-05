@@ -85,7 +85,7 @@ These test files were obtained from the following sources:
 | krch1-am.wav    | [4]    |         | 44100 | Capture in AM mode, no freq error  |
 | prel.wav        | [4]    |         | 44100 |                                    |
 | qrfg-am.wav     | [4]    |         | 44100 | Capture in AM mode, no freq error  |
-| abcd1.wav       | [5]    |         | 11025 |                                    |  
+| abcd1.wav       | [5]    |         | 11025 |                                    |
 | abcd2.wav       | [5]    |         | 11025 |                                    |
 | abcd3.wav       | [5]    |         | 11025 |                                    |
 | abcd4.wav       | [5]    |         | 11025 |                                    |
@@ -93,7 +93,7 @@ These test files were obtained from the following sources:
 | efgh2.wav       | [5]    |         | 11025 |                                    |
 | efgh3.wav       | [5]    |         | 11025 |                                    |
 | efgh4.wav       | [5]    |         | 11025 |                                    |
-| jklm1.wav       | [5]    |         | 11025 |                                    |  
+| jklm1.wav       | [5]    |         | 11025 |                                    |
 | jklm2.wav       | [5]    |         | 11025 |                                    |
 | jklm3.wav       | [5]    |         | 11025 |                                    |
 | jklm4.wav       | [5]    |         | 11025 |                                    |

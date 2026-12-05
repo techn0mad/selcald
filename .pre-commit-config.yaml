@@ -1,3 +1,4 @@
+# The local hooks run tools through uv (https://docs.astral.sh/uv/).
 # Install once with: uv run pre-commit install
 # Run on everything:  uv run pre-commit run --all-files
 repos:
@@ -30,5 +31,7 @@ repos:
         name: mypy
         entry: uv run --frozen mypy
         language: system
-        types_or: [python, pyi]
         pass_filenames: false
+        # Type-check the whole project whenever Python code, its config or the
+        # locked stub versions change.
+        files: \.pyi?$|^pyproject\.toml$|^uv\.lock$

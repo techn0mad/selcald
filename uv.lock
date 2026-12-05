@@ -1600,10 +1600,10 @@ provides-extras = ["audio"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "mypy", specifier = ">=1.13" },
+    { name = "mypy", specifier = ">=2.4" },
     { name = "pre-commit", specifier = ">=4" },
     { name = "pytest", specifier = ">=8" },
-    { name = "ruff", specifier = ">=0.15" },
+    { name = "ruff", specifier = ">=0.17" },
     { name = "scipy-stubs", specifier = ">=1.17.1.5" },
 ]
 
