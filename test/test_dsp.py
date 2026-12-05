@@ -145,7 +145,8 @@ def _reference_voss(rng: np.random.Generator, nrows: int, ncols: int) -> np.ndar
         for c in range(ncols):
             if np.isnan(array[r, c]):
                 array[r, c] = array[r - 1, c]
-    return array.sum(axis=1) - ncols / 2
+    noise: np.ndarray = array.sum(axis=1) - ncols / 2
+    return noise
 
 
 def test_pink_noise_matches_reference_algorithm() -> None:

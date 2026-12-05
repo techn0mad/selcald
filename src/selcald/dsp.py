@@ -48,7 +48,10 @@ def bandpass(
     # on or outside the unit circle for this design from 22.05 kHz up
     # (marginal there; diverges to NaN at 44.1 and 48 kHz).
     sos = signal.butter(order, [low, high], btype="band", fs=rate, output="sos")
-    filtered: npt.NDArray[np.float64] = signal.sosfilt(sos, data)
+    # sosfilt promotes integer input to float64 anyway; converting first also
+    # keeps the argument type precise for older NumPy/SciPy stubs.
+    samples = np.asarray(data, dtype=np.float64)
+    filtered: npt.NDArray[np.float64] = signal.sosfilt(sos, samples)
     return filtered
 
 
@@ -96,7 +99,10 @@ def decimate(
         raise UnsupportedSampleRate(rate) from None
     if factor == 1:
         return np.asarray(data), rate
-    return signal.decimate(data, factor), rate // factor
+    # decimate promotes integer input to float64 anyway (see bandpass).
+    samples = np.asarray(data, dtype=np.float64)
+    decimated: npt.NDArray[np.float64] = signal.decimate(samples, factor)
+    return decimated, rate // factor
 
 
 def pink_noise(
@@ -132,7 +138,8 @@ def pink_noise(
     np.maximum.accumulate(last, axis=0, out=last)
     array = array[last, np.arange(ncols)]
 
-    return array.sum(axis=1) - ncols / 2
+    noise: npt.NDArray[np.float64] = array.sum(axis=1) - ncols / 2
+    return noise
 
 
 def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
