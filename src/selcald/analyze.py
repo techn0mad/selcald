@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-from math import log10
-
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
@@ -43,7 +41,7 @@ def analyze(file_name: str) -> Figure:
         template = dsp.tone(tone.frequency, FLT_LEN, sig_rate, amp=AMPLITUDE)
         corr = np.abs(signal.correlate(sig_noise, template, mode="same"))
         correlations.append(corr)
-        print(f"{tone.letter}: {log10(corr.sum())}")
+        print(f"{tone.letter}: {dsp.log_score(corr)}")
 
     fig, axes = plt.subplots(len(correlations), 1, sharex=True, sharey=True)
     for ax, corr in zip(axes, correlations, strict=True):

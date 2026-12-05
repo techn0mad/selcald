@@ -17,7 +17,10 @@ DECIMATION: Mapping[int, int] = {
     44100: 12,  # -> 3675 Hz, Fmax 1837.5 Hz
     48000: 10,  # -> 4800 Hz, Fmax 2400 Hz
     22050: 6,  # -> 3675 Hz
+    16000: 4,  # -> 4000 Hz, Fmax 2000 Hz
+    12000: 3,  # -> 4000 Hz
     11025: 3,  # -> 3675 Hz
+    8000: 2,  # -> 4000 Hz
 }
 
 
@@ -39,8 +42,11 @@ def spectrum(file_name: str) -> Figure:
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
+    # Short recordings: use the whole signal as one segment (what SciPy would
+    # fall back to anyway, minus its warning).
+    nperseg = min(2048, len(sig_noise))
     sig_f, welch_spec = signal.welch(
-        sig_noise, sig_rate, nperseg=2048, nfft=65536, scaling="spectrum"
+        sig_noise, sig_rate, nperseg=nperseg, nfft=65536, scaling="spectrum"
     )
 
     fig = plt.figure()

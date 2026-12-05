@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Shared signal-processing helpers."""
 
+import math
 import operator
 from collections.abc import Mapping
 from os import PathLike
@@ -30,6 +31,21 @@ def tone(freq: float, n_samples: int, rate: float, amp: float = 1.0) -> npt.NDAr
         raise ValueError(f"n_samples must be >= 0, got {n}")
     t = np.arange(n) / rate
     return amp * np.sin(2 * np.pi * freq * t)
+
+
+def log_score(correlation: npt.ArrayLike) -> float:
+    """log10 of the summed magnitude of a cross-correlation; ``-inf`` if it is
+    zero everywhere (e.g. digital silence)."""
+    total = float(np.abs(np.asarray(correlation, dtype=np.float64)).sum())
+    return math.log10(total) if total > 0 else -math.inf
+
+
+def log_correlation(samples: npt.ArrayLike, template: npt.ArrayLike) -> float:
+    """``log_score`` of the cross-correlation of ``samples`` with ``template``
+    (same-length output)."""
+    x = np.asarray(samples, dtype=np.float64)
+    t = np.asarray(template, dtype=np.float64)
+    return log_score(signal.correlate(x, t, mode="same"))
 
 
 def bandpass(
@@ -61,7 +77,10 @@ CORRELATOR_DECIMATION: Mapping[int, int] = {
     44100: 4,  # -> 11025 Hz, Fmax 5512.5 Hz
     48000: 5,  # -> 9600 Hz, Fmax 4800 Hz
     22050: 2,  # -> 11025 Hz
+    16000: 1,  # unchanged (selcald record's rate)
+    12000: 1,  # unchanged (KiwiSDR's native rate)
     11025: 1,  # unchanged
+    8000: 1,  # unchanged, Fmax 4000 Hz
 }
 
 
@@ -142,6 +161,18 @@ def pink_noise(
     return noise
 
 
+# Length of one receiver frame. The shortest recording the tools accept is one
+# frame, int(rate * FRAME_SECONDS) samples, which is also well above the length
+# SciPy's decimation filter needs.
+FRAME_SECONDS = 0.1
+MIN_SECONDS = FRAME_SECONDS
+
+
+def frame_samples(rate: int) -> int:
+    """Number of samples in one receiver frame at ``rate`` Hz."""
+    return int(rate * FRAME_SECONDS)
+
+
 def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
     """Read a mono WAV file.
 
@@ -150,7 +181,9 @@ def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
 
     Raises:
         OSError: if the file can't be opened.
-        BadWavFile: if it isn't a valid WAV file or has more than one channel.
+        BadWavFile: if it isn't a valid WAV file, has more than one channel,
+            is shorter than one frame (MIN_SECONDS), or contains NaN or
+            infinite samples.
     """
     try:
         rate, data = wavfile.read(path)
@@ -158,4 +191,13 @@ def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
         raise BadWavFile(f"{path}: not a readable WAV file ({exc})") from exc
     if data.ndim != 1:
         raise BadWavFile(f"{path}: expected a mono WAV, got {data.shape[1]} channels")
-    return int(rate), data
+    rate = int(rate)
+    needed = frame_samples(rate)
+    if len(data) < needed:
+        raise BadWavFile(
+            f"{path}: recording too short ({len(data)} samples); need at least"
+            f" {needed} samples ({MIN_SECONDS} s at {rate} Hz)"
+        )
+    if data.dtype.kind == "f" and not np.isfinite(data).all():
+        raise BadWavFile(f"{path}: contains NaN or infinite samples")
+    return rate, data
