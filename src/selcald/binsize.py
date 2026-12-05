@@ -9,7 +9,7 @@ Calculate the optimum bin sizes to fit the selcal tone assignments
 import math
 from collections.abc import Iterable
 
-from selcald.tones import SELCAL16, Tone
+from selcald.tones import DEFAULT_ALPHABET, Tone
 
 
 class SelcalParams:
@@ -20,7 +20,7 @@ class SelcalParams:
 
     """
 
-    def __init__(self, samplerate: int, alphabet: tuple[Tone, ...] = SELCAL16) -> None:
+    def __init__(self, samplerate: int, alphabet: tuple[Tone, ...] = DEFAULT_ALPHABET) -> None:
         self.rate = samplerate
         self.samplerate = samplerate * 1.0
         self.selcal_tones = [tone.frequency for tone in alphabet]
@@ -141,7 +141,9 @@ class SelcalParams:
 DEFAULT_RATES = (44100, 32000, 22050, 16000, 11025, 8000, 4000)
 
 
-def report(rates: Iterable[int] = DEFAULT_RATES, alphabet: tuple[Tone, ...] = SELCAL16) -> None:
+def report(
+    rates: Iterable[int] = DEFAULT_RATES, alphabet: tuple[Tone, ...] = DEFAULT_ALPHABET
+) -> None:
     """Search each sample rate for low-error block sizes, then print the
     per-tone bin error for the best block size found at each rate."""
     best = []

@@ -60,7 +60,7 @@ def test_analyze_scores_silence_as_minus_infinity(
 ) -> None:
     main(["analyze", str(_silence(tmp_path)), "--no-plot"])
     scores = [line for line in capsys.readouterr().out.splitlines() if line[1:3] == ": "]
-    assert len(scores) == 16
+    assert len(scores) == 32  # default: all SELCAL 32 tones
     assert all(line.endswith(": -inf") for line in scores)
 
 

@@ -111,7 +111,7 @@ def test_unsupported_rate_exits_1(
 
 
 def test_binsize_default_rates(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["binsize"]) == 0
+    assert main(["binsize", "--alphabet", "16"]) == 0  # recorded 16-tone results
     out = capsys.readouterr().out
     assert out.startswith("rate:  44100  size  4580  time ")
     assert "=== Rate:  44100  size :  4580" in out
@@ -119,7 +119,7 @@ def test_binsize_default_rates(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_binsize_selected_rate(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["binsize", "--rate", "8000"]) == 0
+    assert main(["binsize", "--rate", "8000", "--alphabet", "16"]) == 0
     out = capsys.readouterr().out
     rates = {line.split()[1] for line in out.splitlines() if line.startswith("rate:")}
     assert rates == {"8000"}
@@ -170,7 +170,7 @@ def test_internal_errors_are_not_hidden(
 ) -> None:
     import selcald.analyze
 
-    def bug(file_name: str) -> None:
+    def bug(file_name: str, **kwargs: object) -> None:
         raise ValueError("internal bug")
 
     monkeypatch.setattr(selcald.analyze, "analyze", bug)
@@ -244,3 +244,45 @@ def test_importing_dunder_main_does_not_run_cli(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(sys, "argv", ["selcald"])  # would be a usage error if run
     importlib.import_module("selcald.__main__")
     sys.modules.pop("selcald.__main__", None)
+
+
+# --- --alphabet ---------------------------------------------------------------
+
+
+def _scores(out: str) -> list[str]:
+    return [line.split(":")[0] for line in out.splitlines() if line[1:3] == ": "]
+
+
+def test_analyze_defaults_to_32_tones(
+    sample_wav_11k: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["analyze", str(sample_wav_11k), "--no-plot"]) == 0
+    assert "".join(_scores(capsys.readouterr().out)) == "ABCDEFGHJKLMPQRSTUVWXYZ123456789"
+
+
+def test_alphabet_16_restores_the_original_tones(
+    sample_wav_11k: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["analyze", str(sample_wav_11k), "--no-plot", "--alphabet", "16"]) == 0
+    assert "".join(_scores(capsys.readouterr().out)) == "ABCDEFGHJKLMPQRS"
+
+
+@pytest.mark.parametrize("tool", PLOT_TOOLS)
+@pytest.mark.parametrize("size", ["16", "32"])
+def test_every_plot_tool_accepts_alphabet(tool: str, size: str, sample_wav_11k: Path) -> None:
+    assert main([tool, str(sample_wav_11k), "--no-plot", "--alphabet", size]) == 0
+
+
+def test_binsize_accepts_alphabet(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["binsize", "--rate", "8000", "--alphabet", "32"]) == 0
+    tones_listed = [
+        line for line in capsys.readouterr().out.splitlines() if line.startswith("Tone: ")
+    ]
+    assert len(tones_listed) == 32
+
+
+@pytest.mark.parametrize("size", ["12", "64", "x"])
+def test_alphabet_rejects_other_sizes(size: str, sample_wav_11k: Path) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["analyze", str(sample_wav_11k), "--alphabet", size])
+    assert exc.value.code == 2

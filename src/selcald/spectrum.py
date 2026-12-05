@@ -9,7 +9,7 @@ from matplotlib.figure import Figure
 from scipy import signal
 
 from selcald import dsp
-from selcald.tones import SELCAL16, Tone
+from selcald.tones import DEFAULT_ALPHABET, Tone
 
 # input rate -> decimation factor. scipy.signal.decimate's anti-alias filter
 # passes up to 0.8 x the new Nyquist frequency, so the decimated rate must be
@@ -31,12 +31,12 @@ WELCH_SEGMENT_SECONDS = 2048 / 3675
 
 
 # wav file spectrum
-def spectrum(file_name: str, alphabet: tuple[Tone, ...] = SELCAL16) -> Figure:
+def spectrum(file_name: str, alphabet: tuple[Tone, ...] = DEFAULT_ALPHABET) -> Figure:
     """Plot the power spectrum of a recording with the SELCAL tones marked.
 
     Args:
         file_name: Mono WAV recording.
-        alphabet: The tones to look for (default: the 16 original tones).
+        alphabet: The tones to look for (default: all 32, SELCAL 32).
 
     Raises:
         OSError: if the file can't be opened.

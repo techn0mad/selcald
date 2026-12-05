@@ -8,7 +8,7 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from selcald import dsp
-from selcald.tones import SELCAL16, Tone
+from selcald.tones import DEFAULT_ALPHABET, Tone
 
 FRAME_TIME = dsp.FRAME_SECONDS  # Frame time in seconds
 
@@ -17,7 +17,7 @@ AMPLITUDE = 32767.0  # Template peak (full-scale int16)
 
 
 # analyze wav file by chunks
-def receiver(file_name: str, alphabet: tuple[Tone, ...] = SELCAL16) -> Figure:
+def receiver(file_name: str, alphabet: tuple[Tone, ...] = DEFAULT_ALPHABET) -> Figure:
     """Correlate a recording against each SELCAL tone frame by frame.
 
     Prints a table of per-frame log10 correlation scores, bracketing the
@@ -25,7 +25,7 @@ def receiver(file_name: str, alphabet: tuple[Tone, ...] = SELCAL16) -> Figure:
 
     Args:
         file_name: Mono WAV recording.
-        alphabet: The tones to look for (default: the 16 original tones).
+        alphabet: The tones to look for (default: all 32, SELCAL 32).
 
     Raises:
         OSError: if the file can't be opened.

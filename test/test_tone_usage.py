@@ -10,14 +10,15 @@ import matplotlib.pyplot as plt
 import pytest
 
 from selcald import analyze, dsp, receiver, spectrum
-from selcald.tones import SELCAL16, SELCAL32
+from selcald.tones import DEFAULT_ALPHABET, SELCAL32
 
 pytestmark = pytest.mark.filterwarnings(
     "ignore:Chunk \\(non-data\\) not understood:scipy.io.wavfile.WavFileWarning",
     "ignore:FigureCanvasAgg is non-interactive:UserWarning",
 )
 
-FREQS = [t.frequency for t in SELCAL16]
+# The tools default to all 32 tones.
+FREQS = [t.frequency for t in DEFAULT_ALPHABET]
 
 
 @pytest.mark.parametrize("run", [analyze.analyze, receiver.receiver], ids=["analyze", "receiver"])
@@ -54,7 +55,7 @@ def test_spectrum_marks_every_tone(sample_wav_11k: Path, monkeypatch: pytest.Mon
 def test_analyze_plots_one_panel_per_tone(sample_wav_11k: Path) -> None:
     axes = analyze.analyze(str(sample_wav_11k)).axes
     plt.close("all")
-    assert len(axes) == len(SELCAL16)
+    assert len(axes) == len(DEFAULT_ALPHABET)
     assert all(len(ax.lines) == 2 for ax in axes)  # correlation + its average
 
 
