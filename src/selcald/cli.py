@@ -38,10 +38,10 @@ def _add_alphabet_option(parser: argparse.ArgumentParser) -> None:
         "--alphabet",
         type=int,
         choices=(16, 32),
-        default=32,
+        default=16,
         metavar="{16,32}",
-        help="SELCAL tones to use: 32 (SELCAL 32, the default) or 16 (the original tones, "
-        "more tolerant of frequency error)",
+        help="SELCAL tones to look for: 16 (the original tones, the default) or 32 "
+        "(SELCAL 32; needs audio within about 5 Hz of the true tone frequencies)",
     )
 
 

@@ -65,8 +65,9 @@ def test_tone_iterates_all_32_in_designator_order() -> None:
     assert tuple(Tone) == SELCAL32
 
 
-def test_default_alphabet_is_selcal32() -> None:
-    assert DEFAULT_ALPHABET is SELCAL32
+def test_default_alphabet_is_selcal16() -> None:
+    # The cautious default: 16 tones tolerate more frequency error.
+    assert DEFAULT_ALPHABET is SELCAL16
 
 
 @pytest.mark.parametrize("size, expected", [(16, SELCAL16), (32, SELCAL32)])
@@ -166,7 +167,13 @@ def test_lookup_in_selcal16_rejects_selcal32_tones(text: str) -> None:
 
 @pytest.mark.parametrize("tone", list(SELCAL32))
 def test_nearest_exact_frequency(tone: Tone) -> None:
+    assert Tone.nearest(tone.frequency, alphabet=SELCAL32) is tone
+
+
+@pytest.mark.parametrize("tone", list(SELCAL16))
+def test_nearest_defaults_to_selcal16(tone: Tone) -> None:
     assert Tone.nearest(tone.frequency) is tone
+    assert Tone.nearest(Tone.T.frequency) is None  # 5.3 % from A and B
 
 
 def test_nearest_within_default_tolerance() -> None:
@@ -176,22 +183,23 @@ def test_nearest_within_default_tolerance() -> None:
 
 def test_nearest_outside_tolerance_is_none() -> None:
     assert Tone.nearest(100.0) is None
-    assert Tone.nearest(340.0) is Tone.B  # 3.3 % above T, 1.9 % below B
-    assert Tone.nearest(337.0, tolerance=0.02) is None  # 2.4 % / 2.8 %
+    assert Tone.nearest(340.0, alphabet=SELCAL32) is Tone.B  # 3.3 % above T, 1.9 % below B
+    assert Tone.nearest(337.0, alphabet=SELCAL32) is None  # 2.4 % / 2.8 %
 
 
 def test_nearest_picks_closest_not_first_match() -> None:
     # 330 Hz: 5.6 % above A, 0.2 % above T, 4.8 % below B.
-    assert Tone.nearest(330.0, tolerance=0.1) is Tone.T
-    assert Tone.nearest(330.0, tolerance=0.1, alphabet=SELCAL16) is Tone.B
+    assert Tone.nearest(330.0, tolerance=0.1, alphabet=SELCAL32) is Tone.T
+    assert Tone.nearest(330.0, tolerance=0.1) is Tone.B
 
 
 def test_nearest_respects_the_alphabet() -> None:
-    assert Tone.nearest(500.0) is Tone.X  # 0.3 % above X (SELCAL 32)
-    assert Tone.nearest(500.0, alphabet=SELCAL16) is None
-    assert Tone.nearest(500.0, tolerance=0.05, alphabet=SELCAL16) is Tone.F
+    assert Tone.nearest(500.0, alphabet=SELCAL32) is Tone.X  # 0.3 % above X
+    assert Tone.nearest(500.0) is None  # 16 tones: E +5.7 %, F -4.7 %
+    assert Tone.nearest(500.0, tolerance=0.05) is Tone.F
 
 
 def test_nearest_custom_tolerance() -> None:
     assert Tone.nearest(716.1 * 1.03) is None
-    assert Tone.nearest(716.1 * 1.03, tolerance=0.04, alphabet=SELCAL16) is Tone.J
+    assert Tone.nearest(716.1 * 1.03, tolerance=0.04) is Tone.J
+    assert Tone.nearest(716.1 * 1.03, tolerance=0.04, alphabet=SELCAL32) is Tone.N2

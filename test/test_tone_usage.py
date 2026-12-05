@@ -17,7 +17,7 @@ pytestmark = pytest.mark.filterwarnings(
     "ignore:FigureCanvasAgg is non-interactive:UserWarning",
 )
 
-# The tools default to all 32 tones.
+# The tools default to the original 16 tones.
 FREQS = [t.frequency for t in DEFAULT_ALPHABET]
 
 

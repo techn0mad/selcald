@@ -25,7 +25,8 @@ def receiver(file_name: str, alphabet: tuple[Tone, ...] = DEFAULT_ALPHABET) -> F
 
     Args:
         file_name: Mono WAV recording.
-        alphabet: The tones to look for (default: all 32, SELCAL 32).
+        alphabet: The tones to look for (default: the original 16; pass
+            selcald.tones.SELCAL32 for SELCAL 32).
 
     Raises:
         OSError: if the file can't be opened.

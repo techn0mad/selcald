@@ -52,8 +52,10 @@ def _analyze_top4(wav: Path, capsys: pytest.CaptureFixture[str], *args: str) -> 
     return set(sorted(scores, key=scores.__getitem__)[-4:])
 
 
-def _receiver_picks(wav: Path, capsys: pytest.CaptureFixture[str]) -> dict[int, set[str]]:
-    assert main(["receiver", str(wav), "--no-plot"]) == 0
+def _receiver_picks(
+    wav: Path, capsys: pytest.CaptureFixture[str], *args: str
+) -> dict[int, set[str]]:
+    assert main(["receiver", str(wav), "--no-plot", *args]) == 0
     lines = capsys.readouterr().out.splitlines()
     header = next(line for line in lines if line.lstrip().startswith("Index")).split()[1:]
     picks = {}
@@ -73,7 +75,8 @@ def test_analyze_decodes_selcal32_calls(
     code: str, rate: int, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     wav = _call(tmp_path, code, rate)
-    assert _analyze_top4(wav, capsys) == {t.designator for t in SelcalCode.parse(code).tones}
+    expected = {t.designator for t in SelcalCode.parse(code).tones}
+    assert _analyze_top4(wav, capsys, "--alphabet", "32") == expected
 
 
 @pytest.mark.parametrize("code", ["T1-X9", "AT-BU"])
@@ -82,7 +85,7 @@ def test_receiver_follows_selcal32_pulses(
     code: str, rate: int, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (a, b), (c, d) = SelcalCode.parse(code).pulses
-    picks = _receiver_picks(_call(tmp_path, code, rate), capsys)
+    picks = _receiver_picks(_call(tmp_path, code, rate), capsys, "--alphabet", "32")
     assert all(picks[f] == {a.designator, b.designator} for f in FIRST_PULSE)
     assert all(picks[f] == {c.designator, d.designator} for f in SECOND_PULSE)
 
@@ -101,13 +104,14 @@ def test_small_offsets_decode_with_32_tones(
     offset_hz: int, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     wav = _call(tmp_path, "AB-CD", 11025, offset_hz)
-    assert _analyze_top4(wav, capsys) == set("ABCD")
+    assert _analyze_top4(wav, capsys, "--alphabet", "32") == set("ABCD")
 
 
-@pytest.mark.parametrize("offset_hz", [-10, 10, 20])
+@pytest.mark.parametrize("offset_hz", [-10, 10, 20, 30])
 def test_larger_offsets_need_the_16_tone_alphabet(
     offset_hz: int, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # Why the default is 16 tones: it still decodes these; 32 tones don't.
     wav = _call(tmp_path, "AB-CD", 11025, offset_hz)
-    assert _analyze_top4(wav, capsys) != set("ABCD")
-    assert _analyze_top4(wav, capsys, "--alphabet", "16") == set("ABCD")
+    assert _analyze_top4(wav, capsys) == set("ABCD")
+    assert _analyze_top4(wav, capsys, "--alphabet", "32") != set("ABCD")

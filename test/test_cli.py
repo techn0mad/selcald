@@ -253,18 +253,18 @@ def _scores(out: str) -> list[str]:
     return [line.split(":")[0] for line in out.splitlines() if line[1:3] == ": "]
 
 
-def test_analyze_defaults_to_32_tones(
+def test_analyze_defaults_to_the_original_16_tones(
     sample_wav_11k: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["analyze", str(sample_wav_11k), "--no-plot"]) == 0
-    assert "".join(_scores(capsys.readouterr().out)) == "ABCDEFGHJKLMPQRSTUVWXYZ123456789"
+    assert "".join(_scores(capsys.readouterr().out)) == "ABCDEFGHJKLMPQRS"
 
 
-def test_alphabet_16_restores_the_original_tones(
+def test_alphabet_32_adds_the_selcal32_tones(
     sample_wav_11k: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main(["analyze", str(sample_wav_11k), "--no-plot", "--alphabet", "16"]) == 0
-    assert "".join(_scores(capsys.readouterr().out)) == "ABCDEFGHJKLMPQRS"
+    assert main(["analyze", str(sample_wav_11k), "--no-plot", "--alphabet", "32"]) == 0
+    assert "".join(_scores(capsys.readouterr().out)) == "ABCDEFGHJKLMPQRSTUVWXYZ123456789"
 
 
 @pytest.mark.parametrize("tool", PLOT_TOOLS)

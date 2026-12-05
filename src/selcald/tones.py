@@ -92,12 +92,12 @@ class Tone(Enum):
 
         Args:
             text: Designator or name.
-            alphabet: Tones to accept (default: all 32).
+            alphabet: Tones to accept (default: all 32, so any valid designator).
 
         Raises:
             ValueError: if ``text`` names no tone in ``alphabet``.
         """
-        tones = DEFAULT_ALPHABET if alphabet is None else alphabet
+        tones = SELCAL32 if alphabet is None else alphabet
         key = text.strip().upper()
         designator = key if key in _BY_DESIGNATOR else _BY_NAME.get(key)
         if designator is None:
@@ -122,7 +122,8 @@ class Tone(Enum):
                 of float rounding, a frequency exactly on the edge may fall
                 just outside. SELCAL 32 tones are about 5.3 % apart, so a
                 tolerance above about 2.6 % can match a neighbouring tone.
-            alphabet: Tones to consider (default: all 32).
+            alphabet: Tones to consider (default: :data:`DEFAULT_ALPHABET`,
+                the original 16).
         """
         tones = DEFAULT_ALPHABET if alphabet is None else alphabet
         best = min(tones, key=lambda t: abs(frequency / t.frequency - 1))
@@ -135,8 +136,11 @@ class Tone(Enum):
 SELCAL16: tuple[Tone, ...] = tuple(Tone)[:16]
 #: All 32 tones (SELCAL 32, ARINC 714A), in designator order.
 SELCAL32: tuple[Tone, ...] = tuple(Tone)
-#: The alphabet used when none is given.
-DEFAULT_ALPHABET = SELCAL32
+#: The alphabet the analysis tools and Tone.nearest() use when none is given:
+#: the original 16 tones. Their neighbours are 34 Hz or more apart, so they
+#: tolerate far more frequency error (e.g. SSB mistuning) than SELCAL 32's, which
+#: can be only 16.6 Hz apart. Pass SELCAL32 to look for the SELCAL 32 tones.
+DEFAULT_ALPHABET = SELCAL16
 
 _ALPHABETS = {16: SELCAL16, 32: SELCAL32}
 

@@ -27,7 +27,7 @@ import math
 import re
 from dataclasses import dataclass
 
-from selcald.tones import DEFAULT_ALPHABET, SELCAL16, SELCAL32, Tone
+from selcald.tones import SELCAL16, SELCAL32, Tone
 
 # Position of each tone in designator order (Annex 10 Table 3-1).
 _ORDER = {tone: i for i, tone in enumerate(SELCAL32)}
@@ -47,12 +47,12 @@ class SelcalCode:
 
         Args:
             text: The code.
-            alphabet: Tones allowed (default: all 32).
+            alphabet: Tones allowed (default: all 32, so any valid code).
 
         Raises:
             ValueError: if ``text`` isn't a valid code in ``alphabet``.
         """
-        tones = DEFAULT_ALPHABET if alphabet is None else alphabet
+        tones = SELCAL32 if alphabet is None else alphabet
         designators = re.sub(r"[\s-]", "", text)
         if len(designators) != 4:
             raise ValueError(f"a SELCAL code has four designators: {text!r}")
