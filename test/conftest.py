@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Shared pytest fixtures."""
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -22,9 +23,13 @@ def sample_wav_11k() -> Path:
 
 
 @pytest.fixture(autouse=True)
-def _headless_matplotlib(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Never open GUI windows during tests."""
+def _headless_matplotlib(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Never open GUI windows during tests; close figures even if a test fails."""
     monkeypatch.setenv("MPLBACKEND", "Agg")
     import matplotlib
 
     matplotlib.use("Agg", force=True)
+    yield
+    import matplotlib.pyplot as plt
+
+    plt.close("all")

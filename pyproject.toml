@@ -25,14 +25,13 @@ classifiers = [
     "Topic :: Multimedia :: Sound/Audio :: Analysis",
     "Topic :: Scientific/Engineering",
 ]
-# matplotlib, pandas and bidict are imported by the current modules; they
-# should shrink to optional extras once tones/DSP code is consolidated.
+# matplotlib and pandas are imported by the current modules; they should
+# shrink to optional extras once the DSP code is consolidated.
 dependencies = [
     "numpy>=2.0",
     "scipy>=1.13",
     "matplotlib>=3.8",
     "pandas>=2.2",
-    "bidict>=0.23",
 ]
 
 [project.optional-dependencies]

@@ -15,42 +15,11 @@ from matplotlib import pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 
 from selcald import dsp
+from selcald.tones import Tone
 
 FRAME_TIME = 0.1  # Frame time in seconds
 
-TONES = [312.6,
-         346.7,
-         384.6,
-         426.6,
-         473.2,
-         524.8,
-         582.1,
-         645.7,
-         716.1,
-         794.3,
-         881.0,
-         977.2,
-         1083.9,
-         1202.3,
-         1333.5,
-         1479.1]
-
-ALPHABET = ['Alpha',
-            'Bravo',
-            'Charlie',
-            'Delta',
-            'Echo',
-            'Foxtrot',
-            'Golf',
-            'Hotel',
-            'Juliette',
-            'Kilo',
-            'Lima',
-            'Mike',
-            'Papa',
-            'Quebec',
-            'Romeo',
-            'Sierra']
+TONES = [tone.frequency for tone in Tone]
 
 FILTER_LEN = 1000  # Samples
 AMPLITUDE = 32767.0  # Template peak (full-scale int16)

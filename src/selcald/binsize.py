@@ -6,47 +6,9 @@ Calculate the optimum bin sizes to fit the selcal tone assignments
 
 '''
 from __future__ import print_function
-import bidict
 import math
 
-
-class Tones(object):
-    """
-    The selcal tone definitions
-    """
-    RED = bidict.bidict(
-        # Designation: Frequency (Hz)
-        Alpha=312.6,
-        Bravo=346.7,
-        Charlie=384.6,
-        Delta=426.6,
-        Echo=473.2,
-        Foxtrot=524.8,
-        Golf=582.1,
-        Hotel=645.7,
-        Juliet=716.1,
-        Kilo=794.3,
-        Lima=881.0,
-        Mike=977.2,
-        Papa=1083.9,
-        Quebec=1202.3,
-        Romeo=1333.5,
-        Sierra=1479.1,)
-
-    def freq(self, desig):
-        """
-        :return: The frequency assigned to the given designator
-        """
-        return Tones.RED[desig]
-
-    def tone(self, freq):
-        """
-        :return: The designator for the given frequency
-        """
-        try:
-            return Tones.RED[:freq]
-        except Exception:
-            pass
+from selcald.tones import Tone
 
 
 class SelcalParams:
@@ -58,10 +20,7 @@ class SelcalParams:
     """
     def __init__(self, samplerate):
         self.samplerate = samplerate * 1.0
-        self.selcal_tones = [312.6, 346.7, 384.6, 426.6,
-                             473.2, 524.8, 582.1, 645.7,
-                             716.1, 794.3, 881.0, 977.2,
-                             1083.9, 1202.3, 1333.5, 1479.1, ]
+        self.selcal_tones = [tone.frequency for tone in Tone]
         self.log_tone_step = 0.045
         self.log_tone_tolerance = 0.0015
         self.tone_lower = {}
