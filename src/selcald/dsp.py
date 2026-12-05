@@ -82,3 +82,36 @@ def decimate(data: npt.ArrayLike, rate: int,
     if factor == 1:
         return np.asarray(data), rate
     return signal.decimate(data, factor), rate // factor
+
+
+def pink_noise(nrows: int, ncols: int = 16,
+               rng: np.random.Generator | None = None) -> npt.NDArray[np.float64]:
+    """Generate approximately 1/f (pink) noise with the Voss-McCartney algorithm.
+
+    See http://www.dsprelated.com/showarticle/908.php
+
+    Args:
+        nrows: Number of samples to generate.
+        ncols: Number of random sources to sum; more gives a wider 1/f range.
+        rng: Random generator (default: a fresh ``np.random.default_rng()``).
+
+    Returns:
+        ``nrows`` samples, roughly zero-mean.
+    """
+    rng = np.random.default_rng() if rng is None else rng
+    array = np.full((nrows, ncols), np.nan)
+    array[0, :] = rng.random(ncols)
+    array[:, 0] = rng.random(nrows)
+
+    # the total number of changes is nrows
+    cols = rng.geometric(0.5, nrows)
+    cols[cols >= ncols] = 0
+    rows = rng.integers(nrows, size=nrows)
+    array[rows, cols] = rng.random(nrows)
+
+    # Forward-fill each column: replace NaN with the last value above it.
+    last = np.where(np.isnan(array), 0, np.arange(nrows)[:, None])
+    np.maximum.accumulate(last, axis=0, out=last)
+    array = array[last, np.arange(ncols)]
+
+    return array.sum(axis=1) - ncols / 2

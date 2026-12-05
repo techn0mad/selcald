@@ -5,7 +5,6 @@
 #
 from __future__ import print_function
 import numpy as np
-import pandas as pd
 from scipy import signal
 import matplotlib.pyplot as plt
 from scipy.io.wavfile import write
@@ -15,34 +14,6 @@ from selcald.tones import Tone
 
 RATE = 44100
 Alpha = Tone.A.frequency
-
-
-# See http://www.dsprelated.com/showarticle/908.php
-def voss(nrows, ncols=16):
-    """Generates pink noise using the Voss-McCartney algorithm.
-
-    nrows: number of values to generate
-    rcols: number of random sources to add
-
-    returns: NumPy array
-    """
-    array = np.empty((nrows, ncols))
-    array.fill(np.nan)
-    array[0, :] = np.random.random(ncols)
-    array[:, 0] = np.random.random(nrows)
-
-    # the total number of changes is nrows
-    n = nrows
-    cols = np.random.geometric(0.5, n)
-    cols[cols >= ncols] = 0
-    rows = np.random.randint(nrows, size=n)
-    array[rows, cols] = np.random.random(n)
-
-    df = pd.DataFrame(array)
-    df = df.ffill(axis=0)
-    total = df.sum(axis=1)
-
-    return (total.values - (ncols/2))
 
 
 # tone synthesis: `seconds` long
@@ -59,7 +30,7 @@ sig_tx = np.concatenate((note(0, 0.50),
                          note(Alpha, 0.10),
                          note(0, 0.10),))
 # sig_noise = 0.33 * sig_tx + 0.66 * np.random.randn(len(sig_tx))
-sig_noise = 0.50 * sig_tx + 0.50 * voss(len(sig_tx))
+sig_noise = 0.50 * sig_tx + 0.50 * dsp.pink_noise(len(sig_tx))
 corr = np.abs(signal.correlate(sig_noise, sig, mode='same'))
 
 fig, (ax_orig, ax_sig, ax_noise, ax_corr) = plt.subplots(4, 1, sharex=True)

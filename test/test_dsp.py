@@ -119,3 +119,48 @@ def _tables() -> list[tuple[str, int, int]]:
 @pytest.mark.parametrize("name, rate, factor", _tables())
 def test_decimation_tables_divide_exactly(name: str, rate: int, factor: int) -> None:
     assert rate % factor == 0
+
+
+# --- pink noise ---------------------------------------------------------------
+
+def _reference_voss(rng: np.random.Generator, nrows: int, ncols: int) -> np.ndarray:
+    """Straightforward loop version of the Voss-McCartney algorithm."""
+    array = np.full((nrows, ncols), np.nan)
+    array[0, :] = rng.random(ncols)
+    array[:, 0] = rng.random(nrows)
+    cols = rng.geometric(0.5, nrows)
+    cols[cols >= ncols] = 0
+    rows = rng.integers(nrows, size=nrows)
+    array[rows, cols] = rng.random(nrows)
+    for r in range(1, nrows):                 # forward-fill each column
+        for c in range(ncols):
+            if np.isnan(array[r, c]):
+                array[r, c] = array[r - 1, c]
+    return array.sum(axis=1) - ncols / 2
+
+
+def test_pink_noise_matches_reference_algorithm() -> None:
+    got = dsp.pink_noise(500, ncols=16, rng=np.random.default_rng(42))
+    want = _reference_voss(np.random.default_rng(42), 500, 16)
+    np.testing.assert_allclose(got, want)
+
+
+def test_pink_noise_shape_and_finite() -> None:
+    x = dsp.pink_noise(10_000)
+    assert x.shape == (10_000,)
+    assert np.isfinite(x).all()
+
+
+def test_pink_noise_is_roughly_zero_mean() -> None:
+    x = dsp.pink_noise(100_000, rng=np.random.default_rng(1))
+    assert abs(x.mean()) < 0.5   # sum of 16 U(0,1) sources minus 8
+
+
+def test_pink_noise_spectrum_falls_about_10db_per_decade() -> None:
+    from scipy import signal as sps
+
+    x = dsp.pink_noise(2**18, rng=np.random.default_rng(2))
+    f, psd = sps.welch(x, fs=1.0, nperseg=4096)
+    band = (f > 1e-3) & (f < 1e-1)
+    slope = np.polyfit(np.log10(f[band]), np.log10(psd[band]), 1)[0]
+    assert -1.3 < slope < -0.7   # 1/f noise has slope -1
