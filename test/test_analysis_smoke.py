@@ -49,3 +49,17 @@ def test_spectrum_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.
 def test_exploration_script_runs(module: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     runpy.run_module(module, run_name="__main__")
+
+
+def test_analyze_ranks_transmitted_tones_highest(sample_wav_11k: Path,
+                                                 capsys: pytest.CaptureFixture[str]) -> None:
+    # test/live/abcd1.wav carries SELCAL code AB-CD (see test/live/README.md)
+    analyze(str(sample_wav_11k))
+    scores = {}
+    for line in capsys.readouterr().out.splitlines():
+        letter, sep, value = line.partition(": ")
+        if sep and len(letter) == 1 and letter in "ABCDEFGHJKLMPQRS":
+            scores[letter] = float(value)
+    assert len(scores) == 16
+    top4 = sorted(scores, key=scores.__getitem__, reverse=True)[:4]
+    assert set(top4) == set("ABCD")
