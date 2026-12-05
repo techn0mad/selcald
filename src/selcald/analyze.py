@@ -45,7 +45,7 @@ def analyze(file_name):
         print(f'{tone.letter}: {log10(corr.sum())}')
 
     fig, axes = plt.subplots(len(correlations), 1, sharex=True, sharey=True)
-    for ax, corr in zip(axes, correlations):
+    for ax, corr in zip(axes, correlations, strict=True):
         ax.plot(corr)
         ax.axhline(np.average(corr), ls=':')
         ax.axis('off')

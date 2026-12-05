@@ -89,7 +89,7 @@ def receiver(file_name):
         print(f'{frame:6d}: ', end='')
         avg = np.mean(corr)
         for tone in range(0, len(TONES)):
-            if tone == max1idx or tone == max2idx:
+            if tone in (max1idx, max2idx):
                 print(f'[{corr[tone]:2.2f}]', end='')
             else:
                 if corr[tone] > avg:
