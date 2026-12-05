@@ -5,7 +5,6 @@ from __future__ import print_function
 import numpy as np
 from scipy import signal
 import matplotlib.pyplot as plt
-from scipy.io.wavfile import read
 from math import log10
 
 from selcald import dsp
@@ -25,10 +24,11 @@ def analyze(file_name):
     one correlation trace per tone.
 
     Raises:
-        OSError, ValueError: if the WAV file cannot be read.
-        selcald.dsp.UnsupportedSampleRate: for unsupported sample rates.
+        OSError: if the file can't be opened.
+        selcald.dsp.InputError: if it isn't a mono WAV file or its sample
+            rate isn't supported.
     """
-    sig_rate, sig_noise = read(file_name)
+    sig_rate, sig_noise = dsp.read_wav(file_name)
 
     print('file: ', file_name, ' rate: ', sig_rate, ' len: ', len(sig_noise))
 

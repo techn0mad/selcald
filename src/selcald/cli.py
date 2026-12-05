@@ -113,10 +113,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line; return the process exit status."""
+    from selcald.dsp import InputError
+
     args = build_parser().parse_args(argv)
     try:
         return int(args.func(args))
-    except (OSError, ValueError) as exc:
-        # Unreadable or malformed WAV files, unsupported sample rates.
+    except (OSError, InputError) as exc:
+        # Missing/unreadable files, non-WAV or multi-channel input,
+        # unsupported sample rates. Anything else is a bug: let it raise.
         print(f"selcald: error: {exc}", file=sys.stderr)
         return 1

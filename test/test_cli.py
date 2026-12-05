@@ -125,3 +125,37 @@ def test_python_dash_m_selcald() -> None:
                             capture_output=True, text=True, check=False)
     assert result.returncode == 0
     assert "analyze" in result.stdout
+
+
+def _stereo(tmp_path: Path, rate: int) -> Path:
+    wav = tmp_path / "stereo.wav"
+    wavfile.write(wav, rate, np.zeros((rate, 2), dtype=np.int16))
+    return wav
+
+
+@pytest.mark.parametrize("tool", PLOT_TOOLS)
+@pytest.mark.parametrize("rate", [11025, 44100])
+def test_stereo_input_exits_1_with_clear_message(tool: str, rate: int, tmp_path: Path,
+                                                 capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([tool, str(_stereo(tmp_path, rate)), "--no-plot"]) == 1
+    assert "expected a mono WAV, got 2 channels" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("tool", PLOT_TOOLS)
+def test_non_wav_input_exits_1(tool: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    junk = tmp_path / "junk.wav"
+    junk.write_text("hello, not audio")
+    assert main([tool, str(junk), "--no-plot"]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("selcald: error:") and "junk.wav" in err
+
+
+def test_internal_errors_are_not_hidden(sample_wav_11k: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import selcald.analyze
+
+    def bug(file_name: str) -> None:
+        raise ValueError("internal bug")
+
+    monkeypatch.setattr(selcald.analyze, "analyze", bug)
+    with pytest.raises(ValueError, match="internal bug"):
+        main(["analyze", str(sample_wav_11k), "--no-plot"])
