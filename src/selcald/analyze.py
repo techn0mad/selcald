@@ -7,7 +7,7 @@ from matplotlib.figure import Figure
 from scipy import signal
 
 from selcald import dsp
-from selcald.tones import SELCAL16
+from selcald.tones import SELCAL16, Tone
 
 FRAME = 0.1  # Frame time in seconds
 
@@ -16,11 +16,15 @@ AMPLITUDE = 32767.0  # Template peak (full-scale int16)
 
 
 # analyze wav file
-def analyze(file_name: str) -> Figure:
+def analyze(file_name: str, alphabet: tuple[Tone, ...] = SELCAL16) -> Figure:
     """Correlate a recording against each SELCAL tone over the whole file.
 
     Prints one log10 correlation score per tone and returns a figure with
     one correlation trace per tone.
+
+    Args:
+        file_name: Mono WAV recording.
+        alphabet: The tones to look for (default: the 16 original tones).
 
     Raises:
         OSError: if the file can't be opened.
@@ -37,11 +41,11 @@ def analyze(file_name: str) -> Figure:
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
     correlations = []
-    for tone in SELCAL16:
+    for tone in alphabet:
         template = dsp.tone(tone.frequency, FLT_LEN, sig_rate, amp=AMPLITUDE)
         corr = np.abs(signal.correlate(sig_noise, template, mode="same"))
         correlations.append(corr)
-        print(f"{tone.letter}: {dsp.log_score(corr)}")
+        print(f"{tone.designator}: {dsp.log_score(corr)}")
 
     fig, axes = plt.subplots(len(correlations), 1, sharex=True, sharey=True)
     for ax, corr in zip(axes, correlations, strict=True):

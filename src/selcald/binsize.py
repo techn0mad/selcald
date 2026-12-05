@@ -9,7 +9,7 @@ Calculate the optimum bin sizes to fit the selcal tone assignments
 import math
 from collections.abc import Iterable
 
-from selcald.tones import SELCAL16
+from selcald.tones import SELCAL16, Tone
 
 
 class SelcalParams:
@@ -20,11 +20,12 @@ class SelcalParams:
 
     """
 
-    def __init__(self, samplerate: int) -> None:
+    def __init__(self, samplerate: int, alphabet: tuple[Tone, ...] = SELCAL16) -> None:
         self.rate = samplerate
         self.samplerate = samplerate * 1.0
-        self.selcal_tones = [tone.frequency for tone in SELCAL16]
-        self.log_tone_step = 0.045
+        self.selcal_tones = [tone.frequency for tone in alphabet]
+        # Annex 10: tones are spaced by 10**0.045 (16 tones) or 10**0.0225 (32).
+        self.log_tone_step = 0.045 if len(alphabet) == 16 else 0.0225
         self.log_tone_tolerance = 0.0015
         self.tone_lower: dict[int, float] = {}
         self.tone_upper: dict[int, float] = {}
@@ -38,8 +39,11 @@ class SelcalParams:
             self.tone_upper[tone] = self.selcal_tones[tone] * (1 + self.log_tone_tolerance)
             self.tone_window[tone] = self.tone_upper[tone] - self.tone_lower[tone]
 
-        for tone in range(12, 28):
-            index = tone - 12
+        # Tone N sits at 10**(2 + (N-1) * step); A (312.6 Hz) is N = 12 for
+        # 16 tones and N = 23 for 32.
+        first = round(math.log10(min(self.selcal_tones) / 100) / self.log_tone_step) + 1
+        for tone in range(first, first + len(self.selcal_tones)):
+            index = tone - first
             lower = math.pow(10, (2.0 + ((tone - 1) * self.log_tone_step)))
             upper = math.pow(10, (2.0 + (tone * self.log_tone_step)))
             self.tone_step[index] = upper - lower
@@ -137,12 +141,12 @@ class SelcalParams:
 DEFAULT_RATES = (44100, 32000, 22050, 16000, 11025, 8000, 4000)
 
 
-def report(rates: Iterable[int] = DEFAULT_RATES) -> None:
+def report(rates: Iterable[int] = DEFAULT_RATES, alphabet: tuple[Tone, ...] = SELCAL16) -> None:
     """Search each sample rate for low-error block sizes, then print the
     per-tone bin error for the best block size found at each rate."""
     best = []
     for rate in rates:
-        params = SelcalParams(rate)
+        params = SelcalParams(rate, alphabet)
         results = params.search_err(int(rate / 9))
         print()
         if results:
