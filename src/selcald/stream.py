@@ -46,12 +46,21 @@ def record(seconds: float = RECORD_SECONDS, rate: int = RATE,
             chunks = [stream.read(chunksize)
                       for _ in range(int(rate / chunksize * seconds))]
         finally:
-            stream.stop_stream()
-            stream.close()
+            try:
+                stream.stop_stream()
+            finally:
+                stream.close()
     finally:
         p.terminate()
 
     return chunks_to_array(chunks)
+
+
+def _positive_float(text: str) -> float:
+    value = float(text)
+    if value <= 0:
+        raise argparse.ArgumentTypeError(f"must be > 0, got {text}")
+    return value
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -59,13 +68,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="Record a short clip from the default audio input to a WAV file.")
     parser.add_argument("output", nargs="?", default="out.wav",
                         help="WAV file to write (default: %(default)s)")
-    parser.add_argument("--seconds", type=float, default=RECORD_SECONDS,
+    parser.add_argument("--seconds", type=_positive_float, default=RECORD_SECONDS,
                         help="recording length (default: %(default)s)")
     args = parser.parse_args(argv)
 
     try:
         data = record(seconds=args.seconds)
-    except ImportError:
+    except ModuleNotFoundError as exc:
+        if exc.name != "pyaudio":
+            raise
         print("Live capture needs PyAudio: pip install 'selcald[audio]'",
               file=sys.stderr)
         return 2
