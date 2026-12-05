@@ -12,22 +12,7 @@ import matplotlib.pyplot as plt
 from scipy.io.wavfile import read
 from scipy.signal import butter, lfilter
 
-Tones = dict({'Alpha': 312.6,
-              'Bravo': 346.7,
-              'Charlie': 384.6,
-              'Delta': 426.6,
-              'Echo': 473.2,
-              'Foxtrot': 524.8,
-              'Golf': 582.1,
-              'Hotel': 645.7,
-              'Juliette': 716.1,
-              'Kilo': 794.3,
-              'Lima': 881.0,
-              'Mike': 977.2,
-              'Papa': 1083.9,
-              'Quebec': 1202.3,
-              'Romeo': 1333.5,
-              'Sierra': 1479.1, })
+from selcald.tones import Tone
 
 
 # Shamelessly lifted from
@@ -83,10 +68,10 @@ def spectrum(file_name):
     plt.ylabel('PSD')
     plt.xlim(270, 1700)
     plt.ylim([1e-2, 1e7])
-    for tone in Tones:
-        plt.axvline(Tones[tone], color='g')
-        plt.axvspan(Tones[tone]*0.98,
-                    Tones[tone]*1.02, facecolor='r', alpha=0.5)
+    for tone in Tone:
+        plt.axvline(tone.frequency, color='g')
+        plt.axvspan(tone.frequency*0.98,
+                    tone.frequency*1.02, facecolor='r', alpha=0.5)
     plt.grid()
 
     # plt.semilogy(sig_f, welch_spec)

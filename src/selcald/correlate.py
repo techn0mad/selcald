@@ -11,9 +11,10 @@ import matplotlib.pyplot as plt
 from scipy.io.wavfile import write
 
 from selcald import dsp
+from selcald.tones import Tone
 
 RATE = 44100
-Alpha = 312.6
+Alpha = Tone.A.frequency
 
 
 # See http://www.dsprelated.com/showarticle/908.php
