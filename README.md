@@ -33,18 +33,18 @@ from GitHub, for example as a standalone command with
 [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv tool install git+https://github.com/techn0mad/selcald@v0.2.0
+uv tool install git+https://github.com/techn0mad/selcald@v0.3.0
 ```
 
 or into an existing environment with pip:
 
 ```sh
-pip install git+https://github.com/techn0mad/selcald@v0.2.0
+pip install git+https://github.com/techn0mad/selcald@v0.3.0
 ```
 
 Releases are listed on the
 [releases page](https://github.com/techn0mad/selcald/releases) and in
-[CHANGELOG.md](CHANGELOG.md). Drop the `@v0.2.0` to install the latest
+[CHANGELOG.md](CHANGELOG.md). Drop the `@v0.3.0` to install the latest
 development version from `main` instead.
 
 `selcald record` (live capture) needs the optional `audio` extra. Its PyAudio
@@ -53,8 +53,8 @@ the PortAudio library (`brew install portaudio` on macOS;
 `apt install portaudio19-dev python3-dev` on Debian/Ubuntu):
 
 ```sh
-uv tool install "selcald[audio] @ git+https://github.com/techn0mad/selcald@v0.2.0"
-# or: pip install "selcald[audio] @ git+https://github.com/techn0mad/selcald@v0.2.0"
+uv tool install "selcald[audio] @ git+https://github.com/techn0mad/selcald@v0.3.0"
+# or: pip install "selcald[audio] @ git+https://github.com/techn0mad/selcald@v0.3.0"
 ```
 
 Tested on Linux and macOS (see CI); Windows is untested.
@@ -101,7 +101,7 @@ Sample recordings are in [`test/live/`](test/live/README.md). They aren't
 installed with the package; clone the repository, or download one:
 
 ```sh
-curl -LO https://github.com/techn0mad/selcald/raw/v0.2.0/test/live/abcd1.wav
+curl -LO https://github.com/techn0mad/selcald/raw/v0.3.0/test/live/abcd1.wav
 ```
 
 `analyze` prints a log10 correlation score per tone. `abcd1.wav` carries the
