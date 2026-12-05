@@ -63,29 +63,29 @@ These test files were obtained from the following sources:
 | aefh-am.wav     | [4]    |         | 44100 | Capture in AM mode, no freq error  |
 | aefh1-am.wav    | [4]    |         | 44100 | Capture in AM mode, no freq error  |
 | aefh2-am.wav    | [4]    |         | 44100 | Capture in AM mode, no freq error  |
-| apdm.wav        | [4]    |         | 44100 |                                    | 
-| apdm1.wav       | [4]    |         | 44100 |                                    | 
+| apdm.wav        | [4]    |         | 44100 |                                    |
+| apdm1.wav       | [4]    |         | 44100 |                                    |
 | asbq-am.wav     | [4]    |         | 44100 | Capture in AM mode, no freq error  |
-| begp.wav        | [4]    |         | 44100 |                                    | 
-| begp1.wav       | [4]    |         | 44100 |                                    | 
+| begp.wav        | [4]    |         | 44100 |                                    |
+| begp1.wav       | [4]    |         | 44100 |                                    |
 | cebd-am.wav     | [4]    |         | 44100 | Capture in AM mode, no freq error  |
-| clfm.wav        | [4]    |         | 44100 |                                    | 
+| clfm.wav        | [4]    |         | 44100 |                                    |
 | dfjs-am.wav     | [4]    |         | 44100 | Capture in AM mode, no freq error  |
-| dlqs.wav        | [4]    |         | 44100 |                                    | 
-| dqch.wav        | [4]    |         | 44100 |                                    | 
-| dqch1.wav       | [4]    |         | 44100 |                                    | 
-| fhbd.wav        | [4]    |         | 44100 |                                    | 
-| fhbd1.wav       | [4]    |         | 44100 |                                    | 
+| dlqs.wav        | [4]    |         | 44100 |                                    |
+| dqch.wav        | [4]    |         | 44100 |                                    |
+| dqch1.wav       | [4]    |         | 44100 |                                    |
+| fhbd.wav        | [4]    |         | 44100 |                                    |
+| fhbd1.wav       | [4]    |         | 44100 |                                    |
 | fkdh-am.wav     | [4]    |         | 44100 | Capture in AM mode, no freq error  |
 | fkdh1-am.wav    | [4]    |         | 44100 | Capture in AM mode, no freq error  |
-| jkdr.wav        | [4]    |         | 44100 |                                    | 
+| jkdr.wav        | [4]    |         | 44100 |                                    |
 | jrae-am.wav     | [4]    |         | 44100 | Capture in AM mode, no freq error  |
-| jrae.wav        | [4]    |         | 44100 |                                    | 
+| jrae.wav        | [4]    |         | 44100 |                                    |
 | jrae1-am.wav    | [4]    |         | 44100 | Capture in AM mode, no freq error  |
 | krch1-am.wav    | [4]    |         | 44100 | Capture in AM mode, no freq error  |
-| prel.wav        | [4]    |         | 44100 |                                    | 
+| prel.wav        | [4]    |         | 44100 |                                    |
 | qrfg-am.wav     | [4]    |         | 44100 | Capture in AM mode, no freq error  |
-| abcd1.wav       | [5]    |         | 11025 |                                    |     
+| abcd1.wav       | [5]    |         | 11025 |                                    |  
 | abcd2.wav       | [5]    |         | 11025 |                                    |
 | abcd3.wav       | [5]    |         | 11025 |                                    |
 | abcd4.wav       | [5]    |         | 11025 |                                    |
@@ -93,7 +93,7 @@ These test files were obtained from the following sources:
 | efgh2.wav       | [5]    |         | 11025 |                                    |
 | efgh3.wav       | [5]    |         | 11025 |                                    |
 | efgh4.wav       | [5]    |         | 11025 |                                    |
-| jklm1.wav       | [5]    |         | 11025 |                                    |     
+| jklm1.wav       | [5]    |         | 11025 |                                    |  
 | jklm2.wav       | [5]    |         | 11025 |                                    |
 | jklm3.wav       | [5]    |         | 11025 |                                    |
 | jklm4.wav       | [5]    |         | 11025 |                                    |
@@ -101,4 +101,3 @@ These test files were obtained from the following sources:
 | pqrs2.wav       | [5]    |         | 11025 |                                    |
 | pqrs3.wav       | [5]    |         | 11025 |                                    |
 | pqrs4.wav       | [5]    |         | 11025 |                                    |
-
