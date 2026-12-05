@@ -7,13 +7,19 @@ All notable changes to selcald are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `spectrum` uses Welch segments of a fixed duration (about 0.56 s), so the
+  plot has the same ~1.8 Hz bin width, and the same per-bin noise floor, at
+  every input rate. 48 kHz input previously had 2.3 Hz bins.
+
 ### Fixed
 
-- `spectrum` attenuated the top of the 270–1700 Hz band: decimating 11025,
-  22050 and 44100 Hz input to 3675 Hz (and 8, 12 and 16 kHz to 4000 Hz) put
-  the anti-alias filter's passband edge at 1470–1600 Hz, so a 1557.8 Hz tone
-  (SELCAL 32's tone 9) lost about 5 dB. Decimated rates are now 4410–11025 Hz,
-  keeping the whole band within 1 dB.
+- `spectrum` attenuated the top of the 270–1700 Hz band. Decimating 11025,
+  22050 and 44100 Hz input to 3675 Hz cost a 1557.8 Hz tone (SELCAL 32's
+  tone 9) about 5–6 dB and 1650 Hz about 20 dB; decimating 8, 12 and 16 kHz
+  input to 4000 Hz cost 1650–1700 Hz up to about 10 dB. Decimated rates are
+  now 4410–11025 Hz, and the whole band passes within 0.1 dB.
 
 ## [0.2.0] - 2026-12-05
 

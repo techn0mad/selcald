@@ -26,6 +26,9 @@ DECIMATION: Mapping[int, int] = {
     8000: 1,  # unchanged
 }
 
+# Welch segment length: 2048 samples at the old 3675 Hz rate, ~1.8 Hz bins.
+WELCH_SEGMENT_SECONDS = 2048 / 3675
+
 
 # wav file spectrum
 def spectrum(file_name: str) -> Figure:
@@ -45,9 +48,9 @@ def spectrum(file_name: str) -> Figure:
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
-    # Short recordings: use the whole signal as one segment (what SciPy would
-    # fall back to anyway, minus its warning).
-    nperseg = min(2048, len(sig_noise))
+    # Fixed-duration segments, so bin width and the per-bin noise floor don't
+    # depend on the input rate; short recordings use the whole signal.
+    nperseg = min(round(WELCH_SEGMENT_SECONDS * sig_rate), len(sig_noise))
     sig_f, welch_spec = signal.welch(
         sig_noise, sig_rate, nperseg=nperseg, nfft=65536, scaling="spectrum"
     )
