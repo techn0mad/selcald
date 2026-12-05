@@ -7,11 +7,18 @@ All notable changes to selcald are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+This release adds the SELCAL 32 tones (opt-in with `--alphabet 32`; the
+analysis tools still default to the original 16) and fixes `spectrum`
+attenuating the top of the band. Iterating `selcald.tones.Tone` now yields
+32 tones, which is **breaking** for code that relied on 16 (see Changed).
+
 ### Added
 
 - SELCAL 32 support (ARINC 714A; ICAO Annex 10, Vol. III, Amendment 91,
   applicable since 3 November 2022): the 16 added tones, designated T–Z and
-  1–9, with frequencies from Annex 10 Table 3-1.
+  1–9, with frequencies from Annex 10 Table 3-1. ([#12])
   - `--alphabet {16,32}` for `analyze`, `receiver`, `spectrum` and `binsize`,
     and an `alphabet` argument for the corresponding functions. The default
     stays 16: with 32 tones, neighbours are only ~5.3 % apart, and `analyze`
@@ -34,11 +41,12 @@ All notable changes to selcald are recorded here. The format follows
   order); use `SELCAL16` for the original 16. `Tone.lookup()` accepts any of
   the 32 designators unless given `alphabet=SELCAL16`. The module constant
   `selcald.receiver.TONES` is removed; use `[t.frequency for t in SELCAL16]`.
+  ([#12])
 - `receiver` generates its column header from the alphabet, and `analyze`'s
-  figure height grows with the number of tones (32 panels didn't fit).
+  figure height grows with the number of tones (32 panels didn't fit). ([#12])
 - `spectrum` uses Welch segments of a fixed duration (about 0.56 s), so the
   plot has the same ~1.8 Hz bin width, and the same per-bin noise floor, at
-  every input rate. 48 kHz input previously had 2.3 Hz bins.
+  every input rate. 48 kHz input previously had 2.3 Hz bins. ([#11])
 
 ### Fixed
 
@@ -46,7 +54,7 @@ All notable changes to selcald are recorded here. The format follows
   22050 and 44100 Hz input to 3675 Hz cost a 1557.8 Hz tone (SELCAL 32's
   tone 9) about 5–6 dB and 1650 Hz about 20 dB; decimating 8, 12 and 16 kHz
   input to 4000 Hz cost 1650–1700 Hz up to about 10 dB. Decimated rates are
-  now 4410–11025 Hz, and the whole band passes within 0.1 dB.
+  now 4410–11025 Hz, and the whole band passes within 0.1 dB. ([#11])
 
 ## [0.2.0] - 2026-12-05
 
@@ -144,7 +152,8 @@ First tagged release.
   `stream.py` and `correlate.py` crashed on current versions.
 - A pytest suite.
 
-[Unreleased]: https://github.com/techn0mad/selcald/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/techn0mad/selcald/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/techn0mad/selcald/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/techn0mad/selcald/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/techn0mad/selcald/releases/tag/v0.1.0
 [#2]: https://github.com/techn0mad/selcald/pull/2
@@ -154,3 +163,5 @@ First tagged release.
 [#6]: https://github.com/techn0mad/selcald/pull/6
 [#7]: https://github.com/techn0mad/selcald/pull/7
 [#8]: https://github.com/techn0mad/selcald/pull/8
+[#11]: https://github.com/techn0mad/selcald/pull/11
+[#12]: https://github.com/techn0mad/selcald/pull/12
