@@ -33,8 +33,8 @@ def test_selcal32_codes() -> None:
 @pytest.mark.parametrize(
     "text, reason",
     [
-        ("AB-C", "four"),
-        ("AB-CDE", "four"),
+        ("AB-C", "two pairs"),
+        ("AB-CDE", "two pairs"),
         ("AI-CD", "not a SELCAL tone"),
         ("A0-CD", "not a SELCAL tone"),
         ("AA-CD", "repeat"),
@@ -92,3 +92,21 @@ def test_every_enumerated_selcal16_code_parses() -> None:
             continue
         text = f"{p[0]}{p[1]}-{q[0]}{q[1]}"
         assert str(SelcalCode.parse(text, alphabet=SELCAL16)) == text
+
+
+@pytest.mark.parametrize("text", ["A-B-C-D", "ABC-D", "AB--CD", "A BCD", "AB-CD-"])
+def test_parse_rejects_misplaced_separators(text: str) -> None:
+    with pytest.raises(ValueError, match="two pairs"):
+        SelcalCode.parse(text)
+
+
+@pytest.mark.parametrize("text", ["ABCſ", "ＡＢ-ＣＤ", "AB-C١"])
+def test_parse_rejects_non_ascii_look_alikes(text: str) -> None:
+    # e.g. U+017F LATIN SMALL LETTER LONG S upper-cases to "S"
+    with pytest.raises(ValueError):
+        SelcalCode.parse(text)
+
+
+def test_unknown_designator_error_quotes_the_whole_code() -> None:
+    with pytest.raises(ValueError, match=r"'AI-CD'.*'I'"):
+        SelcalCode.parse("AI-CD")

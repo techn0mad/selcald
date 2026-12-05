@@ -79,17 +79,20 @@ rates (default: 44100 32000 22050 16000 11025 8000 4000). Run
 ### Choosing the alphabet
 
 By default the tools look for the original 16 tones (A–S). `--alphabet 32`
-adds the 16 tones of SELCAL 32 (T–Z and 1–9), which sit halfway between the
-original ones, so neighbouring tones are only about 5.3 % apart instead of
-10.9 % (as little as 16.6 Hz, between A and T).
+adds the 16 tones of SELCAL 32 (T–Z and 1–9), which interleave with the
+original ones (T–8 each halfway between two of them, 9 above S), so
+neighbouring tones are only about 5.3 % apart instead of 10.9 % (as little as
+16.6 Hz, between A and T).
 
 That makes SELCAL 32 much less tolerant of frequency error. In tests with a
 synthetic call whose tones were all shifted by the same amount, as SSB
-mistuning does, `analyze` decoded it with 32 tones only within about ±5 Hz,
-but with 16 tones even 30 Hz off. Use `--alphabet 32` for audio that is
-accurately tuned (for example demodulated as AM, or SSB tuned to within a few
-hertz), or when a call may use the SELCAL 32 tones; otherwise keep the
-default. On the recordings in `test/live/` (which predate SELCAL 32 and
+mistuning does, `analyze` decoded it reliably with 32 tones only within about
+±4 Hz (beyond that the result is erratic: at 11 kHz it failed at ±5 and ±6 Hz
+but succeeded again at +7 Hz). With 16 tones it decoded the call at least
+±10 Hz off at every sample rate tested, and ±30 Hz off at 11 and 44 kHz. Use
+`--alphabet 32` for audio that is accurately tuned (for example demodulated as
+AM, or SSB tuned to within a few hertz), or when a call may use the SELCAL 32
+tones; otherwise keep the default. On the recordings in `test/live/` (which predate SELCAL 32 and
 include some with 20–30 Hz of tuning error), the 32-tone alphabet identified
 the four tones correctly in 65 of 85 named recordings, against 67 with 16
 tones.
@@ -283,9 +286,10 @@ Note: The tones are spaced by 10^(0.045)-1 (approximately 10.9%)
 | R           | 1,333.50               | 1,331.50 | 1,335.50 | 4.00  |
 | S           | 1,479.10               | 1,476.88 | 1,481.32 | 4.44  |
 
-SELCAL 32 adds 16 tones, designated by letter or number (Annex 10 Table 3-1),
-each halfway on a log scale between two original tones, so all 32 are spaced
-by 10^(0.0225)-1 (approximately 5.3%):
+SELCAL 32 adds 16 tones, designated by letter or number (Annex 10 Table 3-1):
+T to 8 each lie halfway on a log scale between two original tones and 9 lies
+half a step above S, so all 32 are spaced by 10^(0.0225)-1 (approximately
+5.3%):
 
 | Designation | Nominal Frequency (Hz) | Minimum  | Maximum  | Width |
 | ----------- | ---------------------- | -------- | -------- | ----- |

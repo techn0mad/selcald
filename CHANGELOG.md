@@ -15,8 +15,9 @@ All notable changes to selcald are recorded here. The format follows
   - `--alphabet {16,32}` for `analyze`, `receiver`, `spectrum` and `binsize`,
     and an `alphabet` argument for the corresponding functions. The default
     stays 16: with 32 tones, neighbours are only ~5.3 % apart, and `analyze`
-    decodes reliably only within about ±5 Hz of the true tone frequencies
-    (16 tones tolerate far more, e.g. SSB mistuning).
+    decodes reliably only within about ±4 Hz of the true tone frequencies,
+    while 16 tones tolerated at least ±10 Hz in tests (±30 Hz at 11 and
+    44 kHz), e.g. SSB mistuning.
   - `selcald.tones.SELCAL16`, `SELCAL32`, `DEFAULT_ALPHABET` (16) and
     `alphabet(size)`; `Tone.designator` ("1".."9" for the numeric tones, whose
     members are named `N1`..`N9`); ICAO names Tango … Zulu and One … Nine;
@@ -31,7 +32,8 @@ All notable changes to selcald are recorded here. The format follows
 
 - **Breaking:** iterating `Tone` yields all 32 tones (in Annex 10 Table 3-1
   order); use `SELCAL16` for the original 16. `Tone.lookup()` accepts any of
-  the 32 designators unless given `alphabet=SELCAL16`.
+  the 32 designators unless given `alphabet=SELCAL16`. The module constant
+  `selcald.receiver.TONES` is removed; use `[t.frequency for t in SELCAL16]`.
 - `receiver` generates its column header from the alphabet, and `analyze`'s
   figure height grows with the number of tones (32 panels didn't fit).
 - `spectrum` uses Welch segments of a fixed duration (about 0.56 s), so the

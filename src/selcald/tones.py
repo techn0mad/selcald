@@ -6,8 +6,8 @@ The tones are defined in ICAO Annex 10, Volume III, Part II, Table 3-1.
 The original 16 tones (ARINC 714) are designated A to S, excluding I, N and
 O, and are spaced by a factor of 10**0.045. SELCAL 32 (ARINC 714A; Annex 10
 Amendment 91, applicable from 3 November 2022) adds 16 tones designated T to
-Z and 1 to 9, each halfway (on a log scale) between two original tones, so
-the 32 tones are spaced by 10**0.0225.
+Z and 1 to 9: T..8 each lie halfway (on a log scale) between two original
+tones and 9 half a step above S, so the 32 tones are spaced by 10**0.0225.
 
 Designator order is the order of Table 3-1: A..S, then T..Z, then 1..9.
 """
@@ -98,6 +98,8 @@ class Tone(Enum):
             ValueError: if ``text`` names no tone in ``alphabet``.
         """
         tones = SELCAL32 if alphabet is None else alphabet
+        if not text.isascii():  # e.g. "ſ" (long s) would upper-case to "S"
+            raise ValueError(f"not a SELCAL tone: {text!r}")
         key = text.strip().upper()
         designator = key if key in _BY_DESIGNATOR else _BY_NAME.get(key)
         if designator is None:
@@ -126,6 +128,8 @@ class Tone(Enum):
                 the original 16).
         """
         tones = DEFAULT_ALPHABET if alphabet is None else alphabet
+        if not tones:
+            raise ValueError("alphabet is empty")
         best = min(tones, key=lambda t: abs(frequency / t.frequency - 1))
         if abs(frequency / best.frequency - 1) <= tolerance:
             return best

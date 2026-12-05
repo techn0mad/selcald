@@ -29,6 +29,10 @@ from dataclasses import dataclass
 
 from selcald.tones import SELCAL16, SELCAL32, Tone
 
+# Two pairs of ASCII letters/digits, optionally separated by one hyphen and/or
+# spaces: "AB-CD", "ABCD", "AB CD", " ab - cd ".
+_CODE = re.compile(r"\s*([A-Za-z0-9]{2})\s*-?\s*([A-Za-z0-9]{2})\s*", re.ASCII)
+
 # Position of each tone in designator order (Annex 10 Table 3-1).
 _ORDER = {tone: i for i, tone in enumerate(SELCAL32)}
 
@@ -53,10 +57,15 @@ class SelcalCode:
             ValueError: if ``text`` isn't a valid code in ``alphabet``.
         """
         tones = SELCAL32 if alphabet is None else alphabet
-        designators = re.sub(r"[\s-]", "", text)
-        if len(designators) != 4:
-            raise ValueError(f"a SELCAL code has four designators: {text!r}")
-        found = [Tone.lookup(d) for d in designators]  # raises for unknown designators
+        match = _CODE.fullmatch(text)
+        if match is None:
+            raise ValueError(
+                f"a SELCAL code is two pairs of designators, e.g. AB-CD or ABCD: {text!r}"
+            )
+        try:
+            found = [Tone.lookup(d) for d in match.group(1) + match.group(2)]
+        except ValueError as exc:
+            raise ValueError(f"{text!r}: {exc}") from None
         outside = [t for t in found if t not in tones]
         if outside:
             raise ValueError(

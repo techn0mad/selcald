@@ -92,11 +92,13 @@ def test_receiver_follows_selcal32_pulses(
 
 # --- frequency error: the cost of the 32-tone alphabet ----------------------------
 #
-# analyze's 2000-sample templates respond within about +/-5 Hz of a tone. With
-# 32 tones the nearest neighbour can be only 16.6 Hz away (A/T), so a constant
-# offset beyond ~5 Hz lets neighbours outscore the real tones; the 16-tone
-# alphabet, with neighbours 34 Hz or more away, tolerates far more. These tests
-# pin that trade-off (measured at 11025 Hz).
+# analyze's 2000-sample templates are narrowband. With 32 tones the nearest
+# neighbour can be only 16.6 Hz away (A/T), and once a constant offset exceeds
+# about 4 Hz neighbours can outscore the real tones (erratically: at 11025 Hz
+# +/-5 and +/-6 Hz fail but +7 Hz succeeds). The 16-tone alphabet, with
+# neighbours 34 Hz or more away, decoded at least +/-10 Hz at every rate tested
+# (+/-30 Hz at 11025 and 44100 Hz). These tests pin that trade-off at 11025 Hz,
+# using offsets with comfortable score margins.
 
 
 @pytest.mark.parametrize("offset_hz", [-4, -2, 2, 4])
@@ -107,7 +109,7 @@ def test_small_offsets_decode_with_32_tones(
     assert _analyze_top4(wav, capsys, "--alphabet", "32") == set("ABCD")
 
 
-@pytest.mark.parametrize("offset_hz", [-10, 10, 20, 30])
+@pytest.mark.parametrize("offset_hz", [-10, -6, -5, 5, 6, 10, 20])
 def test_larger_offsets_need_the_16_tone_alphabet(
     offset_hz: int, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

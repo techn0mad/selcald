@@ -203,3 +203,13 @@ def test_nearest_custom_tolerance() -> None:
     assert Tone.nearest(716.1 * 1.03) is None
     assert Tone.nearest(716.1 * 1.03, tolerance=0.04) is Tone.J
     assert Tone.nearest(716.1 * 1.03, tolerance=0.04, alphabet=SELCAL32) is Tone.N2
+
+
+def test_lookup_rejects_non_ascii_look_alikes() -> None:
+    with pytest.raises(ValueError):
+        Tone.lookup("ſ")  # upper-cases to "S"
+
+
+def test_nearest_with_an_empty_alphabet_is_a_clear_error() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        Tone.nearest(312.6, alphabet=())

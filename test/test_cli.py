@@ -286,3 +286,11 @@ def test_alphabet_rejects_other_sizes(size: str, sample_wav_11k: Path) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["analyze", str(sample_wav_11k), "--alphabet", size])
     assert exc.value.code == 2
+
+
+def test_binsize_defaults_to_the_original_16_tones(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["binsize", "--rate", "8000"]) == 0
+    tones_listed = [
+        line for line in capsys.readouterr().out.splitlines() if line.startswith("Tone: ")
+    ]
+    assert len(tones_listed) == 16

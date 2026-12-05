@@ -34,3 +34,27 @@ def test_search_err_works_as_a_library_call(capsys: pytest.CaptureFixture[str]) 
     assert [s for s, _ in results] == sorted((s for s, _ in results), reverse=True)
     first = capsys.readouterr().out.splitlines()[0]
     assert first.startswith("rate:  44100  size  4580  time ")
+
+
+def test_tone_step_is_each_tones_own_step_in_designator_order() -> None:
+    import math
+
+    from selcald.tones import SELCAL32
+
+    params = SelcalParams(44100, SELCAL32)
+    for i, tone in enumerate(SELCAL32):
+        n = round(math.log10(tone.frequency / 100) / 0.0225) + 1
+        own = 10 ** (2 + n * 0.0225) - 10 ** (2 + (n - 1) * 0.0225)
+        assert params.tone_step[i] == pytest.approx(own), tone
+
+
+def test_subset_of_the_original_tones_keeps_their_spacing() -> None:
+    assert SelcalParams(44100, SELCAL16[:8]).log_tone_step == 0.045
+
+
+def test_tone_step_unchanged_for_selcal16() -> None:
+    params = SelcalParams(44100, SELCAL16)
+    expected = {
+        i: 10 ** (2 + n * 0.045) - 10 ** (2 + (n - 1) * 0.045) for i, n in enumerate(range(12, 28))
+    }
+    assert params.tone_step == pytest.approx(expected)
