@@ -143,6 +143,8 @@ individual sessions, pre-commit hooks and conventions.
 Not implemented yet: live decoding (the daemon) and automatic detection of the
 four-letter code; see the design notes below.
 
+Changes between versions are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 BSD 3-Clause; see [LICENSE](LICENSE). The sample recordings in `test/live/`
