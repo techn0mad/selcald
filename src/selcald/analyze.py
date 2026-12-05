@@ -41,7 +41,7 @@ def analyze(file_name: str) -> Figure:
         template = dsp.tone(tone.frequency, FLT_LEN, sig_rate, amp=AMPLITUDE)
         corr = np.abs(signal.correlate(sig_noise, template, mode="same"))
         correlations.append(corr)
-        print(f"{tone.letter}: {dsp.log_correlation(sig_noise, template)}")
+        print(f"{tone.letter}: {dsp.log_score(corr)}")
 
     fig, axes = plt.subplots(len(correlations), 1, sharex=True, sharey=True)
     for ax, corr in zip(axes, correlations, strict=True):

@@ -33,14 +33,19 @@ def tone(freq: float, n_samples: int, rate: float, amp: float = 1.0) -> npt.NDAr
     return amp * np.sin(2 * np.pi * freq * t)
 
 
+def log_score(correlation: npt.ArrayLike) -> float:
+    """log10 of the summed magnitude of a cross-correlation; ``-inf`` if it is
+    zero everywhere (e.g. digital silence)."""
+    total = float(np.abs(np.asarray(correlation, dtype=np.float64)).sum())
+    return math.log10(total) if total > 0 else -math.inf
+
+
 def log_correlation(samples: npt.ArrayLike, template: npt.ArrayLike) -> float:
-    """log10 of the summed magnitude of the cross-correlation of ``samples``
-    with ``template`` (same-length output); ``-inf`` if they don't correlate
-    at all, e.g. for digital silence."""
+    """``log_score`` of the cross-correlation of ``samples`` with ``template``
+    (same-length output)."""
     x = np.asarray(samples, dtype=np.float64)
     t = np.asarray(template, dtype=np.float64)
-    total = float(np.abs(signal.correlate(x, t, mode="same")).sum())
-    return math.log10(total) if total > 0 else -math.inf
+    return log_score(signal.correlate(x, t, mode="same"))
 
 
 def bandpass(
