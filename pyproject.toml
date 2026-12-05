@@ -53,3 +53,12 @@ exclude = ["/test/live", "/doc/*.pdf", "/doc/*.xls", "/doc/*.png", "/bitbucket-p
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/selcald"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+addopts = ["--import-mode=importlib", "-ra"]
