@@ -1,5 +1,7 @@
 # Every job runs one nox session from noxfile.py, so each can be reproduced
-# locally with the same command, e.g. `uv run nox -s tests-3.12`.
+# locally with the same command, e.g. `uv run --locked nox -s tests-3.12`.
+# --locked makes a uv.lock that doesn't match pyproject.toml an error
+# (plain `uv run` would silently re-lock first).
 name: CI
 
 on:
@@ -13,7 +15,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Supersede older runs on PR branches; let every run on main finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FORCE_COLOR: "1"
@@ -22,17 +25,19 @@ jobs:
   lint:
     name: lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0  # hatch-vcs derives the version from git history
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
-      - run: uv run nox -s lint
+      - run: uv run --locked nox -s lint
 
   typecheck:
     name: typecheck (${{ matrix.python }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -43,11 +48,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
-      - run: uv run nox -s "typecheck-${{ matrix.python }}"
+      - run: uv run --locked nox -s "typecheck-${{ matrix.python }}"
 
   tests:
     name: tests (${{ matrix.python }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -59,29 +65,31 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
-      - run: uv run nox -s "tests-${{ matrix.python }}"
+      - run: uv run --locked nox -s "tests-${{ matrix.python }}"
 
   tests-lowest:
     name: tests (lowest dependencies)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
-      - run: uv run nox -s tests_lowest
+      - run: uv run --locked nox -s tests_lowest
 
   build:
     name: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
-      - run: uv run nox -s build
+      - run: uv run --locked nox -s build
 
   # Single status to require in branch protection.
   all-checks:
@@ -89,6 +97,7 @@ jobs:
     if: always()
     needs: [lint, typecheck, tests, tests-lowest, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Fail unless every job succeeded
         env:

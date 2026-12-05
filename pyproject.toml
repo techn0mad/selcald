@@ -50,7 +50,7 @@ source = "vcs"
 [tool.hatch.build.targets.sdist]
 # Keep the sdist small: the recorded audio fixtures (~19 MB) and binary
 # reference documents stay in the repository only.
-exclude = ["/test/live", "/doc/*.pdf", "/doc/*.xls", "/doc/*.png", "/bitbucket-pipelines.yml"]
+exclude = ["/test/live", "/doc/*.pdf", "/doc/*.xls", "/doc/*.png"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/selcald"]
@@ -80,6 +80,10 @@ filterwarnings = [
     "ignore::DeprecationWarning:matplotlib",
     "ignore::DeprecationWarning:pyparsing",
 ]
+
+[tool.uv]
+# Same uv series locally and in CI (setup-uv reads this too).
+required-version = ">=0.13,<0.14"
 
 [tool.ruff]
 line-length = 100

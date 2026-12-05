@@ -44,4 +44,4 @@ repos:
         name: zizmor (GitHub Actions security)
         entry: uv run --frozen zizmor --offline
         language: system
-        files: ^\.github/workflows/
+        files: ^\.github/(workflows/|dependabot\.yml$)

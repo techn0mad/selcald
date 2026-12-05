@@ -5,10 +5,12 @@
 GitHub Actions runs exactly these sessions (.github/workflows/ci.yml),
 so anything CI does can be reproduced on a laptop:
 
-    uv run nox                      # everything CI runs
-    uv run nox -l                   # list sessions
-    uv run nox -s tests-3.12        # one session
-    uv run nox -s lint typecheck    # several
+    uv run --locked nox                      # everything CI runs
+    uv run --locked nox -l                   # list sessions
+    uv run --locked nox -s tests-3.12        # one session
+    uv run --locked nox -s lint typecheck    # several
+
+--locked makes a stale uv.lock an error instead of silently re-locking it.
 
 Missing Python versions are downloaded by uv.
 """
@@ -54,7 +56,8 @@ def _sync(session: nox.Session) -> None:
 
 @nox.session(python=NEWEST)
 def lint(session: nox.Session) -> None:
-    """pre-commit hooks on all files: whitespace, YAML/TOML, ruff, ruff format."""
+    """pre-commit hooks on all files: whitespace, YAML/TOML, ruff, ruff format,
+    actionlint and zizmor (mypy runs in the typecheck sessions)."""
     _sync(session)
     # mypy has its own session so it can run on several Pythons.
     env = {**_uv_env(session), "SKIP": "mypy"}
@@ -63,7 +66,8 @@ def lint(session: nox.Session) -> None:
 
 @nox.session(python=[OLDEST, NEWEST])
 def typecheck(session: nox.Session) -> None:
-    """mypy --strict on src/ and test/ (oldest and newest Python: stubs differ)."""
+    """mypy --strict (src/, test/, noxfile.py) on the oldest and newest Python:
+    the locked NumPy/SciPy stubs differ between them."""
     _sync(session)
     session.run("mypy", *session.posargs)
 
@@ -75,7 +79,9 @@ def tests(session: nox.Session) -> None:
     session.run("pytest", *session.posargs)
 
 
-@nox.session(python=OLDEST)
+# Always a fresh venv: `uv pip install` keeps installed packages that still
+# satisfy the requirements, so a reused venv could stop testing the lowest ones.
+@nox.session(python=OLDEST, reuse_venv=False)
 def tests_lowest(session: nox.Session) -> None:
     """pytest with the oldest dependency versions pyproject.toml allows."""
     session.install("--resolution=lowest-direct", "-e", ".", "pytest>=8")
@@ -83,17 +89,37 @@ def tests_lowest(session: nox.Session) -> None:
     session.run("pytest", *session.posargs)
 
 
+def _check_decodes_abcd(session: nox.Session, output: str) -> None:
+    """abcd1.wav carries SELCAL code AB-CD: those four tones must score highest."""
+    scores = {}
+    for line in output.splitlines():
+        letter, sep, value = line.partition(": ")
+        if sep and len(letter) == 1:
+            scores[letter] = float(value)
+    top4 = sorted(scores, key=scores.__getitem__, reverse=True)[:4]
+    if sorted(top4) != list("ABCD"):
+        session.error(f"installed selcald decoded abcd1.wav as {top4}, expected A, B, C, D")
+    session.log(f"abcd1.wav decodes to {''.join(sorted(top4))}")
+
+
 @nox.session(python=NEWEST)
 def build(session: nox.Session) -> None:
-    """Build the sdist and wheel, then install the wheel alone and run the CLI."""
-    dist = ROOT / "dist"
+    """Build the sdist and wheel, then install the wheel alone and run the CLI.
+
+    The wheel's dependencies come from PyPI unlocked, as a user would get them.
+    """
+    tmp = Path(session.create_tmp()).resolve()  # absolute: we chdir into it below
+    dist = tmp / "dist"
     shutil.rmtree(dist, ignore_errors=True)
     session.run("uv", "build", "--out-dir", str(dist), external=True)
     (wheel,) = dist.glob("*.whl")
     session.install(str(wheel))
-    session.chdir(session.create_tmp())  # make sure the installed copy is used, not src/
+    session.chdir(tmp)  # make sure the installed copy is used, not src/
     session.run("selcald", "--version")
-    session.run("selcald", "analyze", str(ROOT / "test/live/abcd1.wav"), "--no-plot", silent=True)
     session.run("python", "-c", CHECK_INSTALLED)
+    out = session.run(
+        "selcald", "analyze", str(ROOT / "test/live/abcd1.wav"), "--no-plot", silent=True
+    )
+    _check_decodes_abcd(session, str(out))
     built = sorted([*dist.glob("*.whl"), *dist.glob("*.tar.gz")])
     session.log(f"Built: {', '.join(p.name for p in built)}")
