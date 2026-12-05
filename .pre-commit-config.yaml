@@ -35,3 +35,13 @@ repos:
         # Type-check the whole project whenever Python code, its config or the
         # locked stub versions change.
         files: \.pyi?$|^pyproject\.toml$|^uv\.lock$
+      - id: actionlint
+        name: actionlint (GitHub Actions)
+        entry: uv run --frozen actionlint
+        language: system
+        files: ^\.github/workflows/
+      - id: zizmor
+        name: zizmor (GitHub Actions security)
+        entry: uv run --frozen zizmor --offline
+        language: system
+        files: ^\.github/(workflows/|dependabot\.yml$)

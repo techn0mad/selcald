@@ -50,18 +50,21 @@ source = "vcs"
 [tool.hatch.build.targets.sdist]
 # Keep the sdist small: the recorded audio fixtures (~19 MB) and binary
 # reference documents stay in the repository only.
-exclude = ["/test/live", "/doc/*.pdf", "/doc/*.xls", "/doc/*.png", "/bitbucket-pipelines.yml"]
+exclude = ["/test/live", "/doc/*.pdf", "/doc/*.xls", "/doc/*.png"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/selcald"]
 
 [dependency-groups]
 dev = [
+    "actionlint-py>=1.7",
     "mypy>=2.4",
+    "nox>=2025.2",
     "pre-commit>=4",
     "pytest>=8",
     "ruff>=0.17",
     "scipy-stubs>=1.17.1.5",
+    "zizmor>=1.33",
 ]
 
 [tool.pytest.ini_options]
@@ -77,6 +80,10 @@ filterwarnings = [
     "ignore::DeprecationWarning:matplotlib",
     "ignore::DeprecationWarning:pyparsing",
 ]
+
+[tool.uv]
+# Same uv series locally and in CI (setup-uv reads this too).
+required-version = ">=0.13,<0.14"
 
 [tool.ruff]
 line-length = 100
@@ -100,7 +107,7 @@ select = [
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["src", "test"]
+files = ["src", "test", "noxfile.py"]
 
 [[tool.mypy.overrides]]
 # PyAudio ships no type information.
