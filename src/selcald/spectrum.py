@@ -26,19 +26,17 @@ DECIMATION: Mapping[int, int] = {
 
 # wav file spectrum
 def spectrum(file_name):
-    try:
-        sig_rate, sig_noise = read(file_name)
-    except Exception:
-        print('Error opening {}'.format(file_name))
-        return
+    """Plot the power spectrum of a recording with the SELCAL tones marked.
+
+    Raises:
+        OSError, ValueError: if the WAV file cannot be read.
+        selcald.dsp.UnsupportedSampleRate: for unsupported sample rates.
+    """
+    sig_rate, sig_noise = read(file_name)
 
     print('file: ', file_name, ' rate: ', sig_rate, ' len: ', len(sig_noise))
 
-    try:
-        sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, DECIMATION)
-    except dsp.UnsupportedSampleRate as exc:
-        print(exc)
-        return
+    sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, DECIMATION)
     print('length after decimation: ', len(sig_noise))
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
@@ -46,6 +44,7 @@ def spectrum(file_name):
     sig_f, welch_spec = signal.welch(sig_noise, sig_rate, nperseg=2048,
                                      nfft=65536, scaling='spectrum')
 
+    fig = plt.figure()
     plt.title(file_name)
     plt.xlabel('frequency [Hz]')
     plt.ylabel('PSD')
@@ -61,8 +60,9 @@ def spectrum(file_name):
     plt.loglog(sig_f, welch_spec)
     plt.axhline(np.average(welch_spec), color='r')
 
-    plt.show()
+    return fig
 
 
 if __name__ == "__main__":
     spectrum(sys.argv[1])
+    plt.show()
