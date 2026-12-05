@@ -4,17 +4,38 @@
 
 import argparse
 import sys
+import warnings
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 
+def _image_path(text: str) -> Path:
+    """argparse type: a path whose extension is an image format matplotlib can write."""
+    from matplotlib.backend_bases import FigureCanvasBase
+
+    formats = sorted(FigureCanvasBase.get_supported_filetypes())
+    path = Path(text)
+    if path.suffix.lstrip(".").lower() not in formats:
+        raise argparse.ArgumentTypeError(
+            f"{text!r} needs an image extension: {', '.join('.' + f for f in formats)}")
+    return path
+
+
+def _sample_rate(text: str) -> int:
+    """argparse type: an integer sample rate of at least 40 Hz."""
+    rate = int(text)
+    if rate < 40:
+        raise argparse.ArgumentTypeError(f"sample rate must be >= 40 Hz, got {text}")
+    return rate
+
+
 def _add_plot_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("wav", type=Path, help="WAV recording to analyse")
+    parser.add_argument("wav", type=Path, help="WAV recording to analyze (mono)")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--save", metavar="IMAGE", type=Path,
-                       help="write the plot to IMAGE (format from the extension, "
-                            "e.g. .png, .svg, .pdf) instead of showing it")
+    group.add_argument("--save", metavar="IMAGE", type=_image_path,
+                       help="write the plot to IMAGE instead of showing it; the "
+                            "format comes from the extension (.png, .svg, .pdf, ...)")
     group.add_argument("--no-plot", action="store_true",
                        help="print results only; don't plot")
 
@@ -22,14 +43,14 @@ def _add_plot_options(parser: argparse.ArgumentParser) -> None:
 def _run_plot_tool(tool: Callable[[str], Any], args: argparse.Namespace) -> int:
     import matplotlib.pyplot as plt
 
-    if args.save or args.no_plot:
-        plt.switch_backend("agg")  # no display needed
     fig = tool(str(args.wav))
-    if args.save:
-        fig.savefig(args.save)
-    elif not args.no_plot:
-        plt.show()
-    plt.close(fig)
+    try:
+        if args.save:
+            fig.savefig(args.save)
+        elif not args.no_plot:
+            plt.show()
+    finally:
+        plt.close(fig)
     return 0
 
 
@@ -82,7 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = commands.add_parser(
         "spectrum", help="plot the power spectrum with the SELCAL tones marked",
         description="Plot the Welch power spectrum of a recording, marking each "
-                    "SELCAL tone and a +/-2%% band around it.")
+                    "SELCAL tone and a +/-2% band around it.")
     _add_plot_options(p)
     p.set_defaults(func=_spectrum)
 
@@ -97,7 +118,7 @@ def build_parser() -> argparse.ArgumentParser:
         "binsize", help="find DFT block sizes whose bins fit the SELCAL tones",
         description="For each sample rate, search for block sizes whose DFT bin "
                     "centres best match the SELCAL tone frequencies.")
-    p.add_argument("--rate", type=int, action="append", metavar="HZ",
+    p.add_argument("--rate", type=_sample_rate, action="append", metavar="HZ",
                    help="sample rate to search (repeatable; default: "
                         "44100 32000 22050 16000 11025 8000 4000)")
     p.set_defaults(func=_binsize)
@@ -117,7 +138,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args = build_parser().parse_args(argv)
     try:
-        return int(args.func(args))
+        with warnings.catch_warnings():
+            # Many recordings carry metadata chunks SciPy skips; that's harmless.
+            warnings.filterwarnings("ignore", "Chunk \\(non-data\\) not understood")
+            return int(args.func(args))
     except (OSError, InputError) as exc:
         # Missing/unreadable files, non-WAV or multi-channel input,
         # unsupported sample rates. Anything else is a bug: let it raise.

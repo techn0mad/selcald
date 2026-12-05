@@ -159,3 +159,70 @@ def test_internal_errors_are_not_hidden(sample_wav_11k: Path, monkeypatch: pytes
     monkeypatch.setattr(selcald.analyze, "analyze", bug)
     with pytest.raises(ValueError, match="internal bug"):
         main(["analyze", str(sample_wav_11k), "--no-plot"])
+
+
+def test_spectrum_help_shows_percent_sign(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        main(["spectrum", "--help"])
+    out = capsys.readouterr().out
+    assert "+/-2% band" in out and "%%" not in out
+
+
+@pytest.mark.parametrize("name", ["plot.xyz", "plot"])
+def test_save_rejects_unknown_or_missing_extension_before_analysis(
+        name: str, sample_wav_11k: Path, tmp_path: Path,
+        capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["analyze", str(sample_wav_11k), "--save", str(tmp_path / name)])
+    assert exc.value.code == 2
+    out, err = capsys.readouterr()
+    assert out == ""                      # analysis never ran
+    assert "png" in err and "svg" in err  # lists supported formats
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("rate", ["0", "-5", "30"])
+def test_binsize_rejects_rates_below_40(rate: str, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["binsize", "--rate", rate])
+    assert exc.value.code == 2
+    assert ">= 40" in capsys.readouterr().err
+
+
+def test_main_leaves_matplotlib_backend_alone(sample_wav_11k: Path, tmp_path: Path) -> None:
+    plt.switch_backend("pdf")
+    main(["analyze", str(sample_wav_11k), "--save", str(tmp_path / "x.png")])
+    assert plt.get_backend() == "pdf"
+
+
+def test_figure_closed_even_if_save_fails(sample_wav_11k: Path, tmp_path: Path,
+                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    from matplotlib.figure import Figure
+
+    def fail(*args: object, **kwargs: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Figure, "savefig", fail)
+    plt.close("all")
+    assert main(["analyze", str(sample_wav_11k), "--save", str(tmp_path / "x.png")]) == 1
+    assert plt.get_fignums() == []
+
+
+def test_wav_chunk_warning_is_not_shown(sample_wav_11k: Path) -> None:
+    import warnings
+
+    from scipy.io.wavfile import WavFileWarning
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        main(["analyze", str(sample_wav_11k), "--no-plot"])
+    assert not [w for w in caught if issubclass(w.category, WavFileWarning)]
+
+
+def test_importing_dunder_main_does_not_run_cli(monkeypatch: pytest.MonkeyPatch) -> None:
+    import importlib
+
+    monkeypatch.delitem(sys.modules, "selcald.__main__", raising=False)
+    monkeypatch.setattr(sys, "argv", ["selcald"])   # would be a usage error if run
+    importlib.import_module("selcald.__main__")
+    sys.modules.pop("selcald.__main__", None)
