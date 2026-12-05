@@ -116,8 +116,8 @@ length after decimation:  29237
 
 Its plot is the 3-D surface shown at the top of this page.
 
-Errors (missing, non-WAV or too-short files, stereo input, unsupported sample
-rates) are reported on stderr with exit status 1; command-line usage errors
+Errors (missing, non-WAV or too-short files, stereo input, NaN or infinite
+samples, unsupported sample rates) are reported on stderr with exit status 1; command-line usage errors
 exit with status 2. Digitally silent input is not an error: every tone scores
 `-inf`.
 
@@ -404,14 +404,15 @@ as are fixed point DSP implementations versus floating point implementations.
 
 #### How the current tools work
 
-`analyze` and `receiver` decimate the input to about 11 kHz (9.6 kHz for
-48 kHz input; 8 and 16 kHz input is used as is), apply an 8th-order (16-pole) Butterworth band-pass of
-270–1700 Hz, and cross-correlate the result with a sine template for each of
-the 16 tones: 2000 samples (~180–210 ms) over the whole file for `analyze`, one
-100 ms frame at a time for `receiver`. A tone with no correlation at all
-(digital silence) scores `-inf`. `spectrum` decimates to about 3.7–4.8 kHz,
-applies the same band-pass and plots a Welch power
-spectrum. The shared pieces live in `selcald.dsp` and `selcald.tones`.
+`analyze` and `receiver` decimate the input to about 11 kHz (9.6 kHz for 48 kHz
+input; 8 and 16 kHz input is used as is), apply an 8th-order (16-pole)
+Butterworth band-pass of 270–1700 Hz, and cross-correlate the result with a sine
+template for each of the 16 tones: 2000 samples (125–250 ms, depending on the
+rate) over the whole file for `analyze`, one 100 ms frame at a time for
+`receiver`. A tone with no correlation at all (digital silence) scores `-inf`.
+`spectrum` decimates to about 3.7–4.8 kHz, applies the same band-pass and plots
+a Welch power spectrum. The shared pieces live in `selcald.dsp` and
+`selcald.tones`.
 
 #### Pseudocode for a live decoder (not yet implemented)
 
