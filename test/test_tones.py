@@ -41,7 +41,7 @@ def test_lookup_alpha_alias(text: str) -> None:
 
 @pytest.mark.parametrize("text", ["I", "N", "O", "T", "Foobar", ""])
 def test_lookup_rejects_unknown(text: str) -> None:
-    # I, N, O and T are not SELCAL designators.
+    # I, N and O are not 16-tone SELCAL designators; T is past S.
     with pytest.raises(ValueError):
         Tone.lookup(text)
 
@@ -60,6 +60,11 @@ def test_nearest_outside_tolerance_is_none() -> None:
     assert Tone.nearest(500.0) is None        # between E (+5.7 %) and F (-4.7 %)
     assert Tone.nearest(500.0, tolerance=0.05) is Tone.F
     assert Tone.nearest(100.0) is None
+
+
+def test_nearest_picks_closest_not_first_match() -> None:
+    # 330 Hz is 5.6 % above A but only 4.8 % below B.
+    assert Tone.nearest(330.0, tolerance=0.1) is Tone.B
 
 
 def test_nearest_custom_tolerance() -> None:

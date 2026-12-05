@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """The 16 SELCAL tones (ARINC 714 / ICAO Annex 10).
 
-Each tone is identified by its designator letter. The letters I, N and O
-are not used, to avoid confusion with 1 and 0, and the alphabet stops at S.
+Each tone is identified by its designator letter. 16-tone SELCAL uses the
+letters A to S, excluding I, N and O.
 """
 
 from enum import Enum
@@ -71,7 +71,9 @@ class Tone(Enum):
 
         Args:
             frequency: Measured frequency in Hz.
-            tolerance: Maximum relative error, e.g. 0.02 for +/-2 %.
+            tolerance: Maximum relative error, e.g. 0.02 for +/-2 %. Because
+                of float rounding, a frequency exactly on the edge may fall
+                just outside.
         """
         best = min(cls, key=lambda t: abs(frequency / t.frequency - 1))
         if abs(frequency / best.frequency - 1) <= tolerance:
