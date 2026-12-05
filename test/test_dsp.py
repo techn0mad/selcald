@@ -58,6 +58,13 @@ def test_bandpass_passes_selcal_tones(freq: float) -> None:
     assert abs(_gain_db(freq)) < 0.5
 
 
+@pytest.mark.parametrize("rate", [22050, 44100, 48000])
+def test_bandpass_is_stable_at_full_audio_rates(rate: int) -> None:
+    # An order-8 (b, a) design has poles outside the unit circle here.
+    assert abs(_gain_db(716.1, rate)) < 0.5
+    assert _gain_db(3500.0, rate) < -20
+
+
 @pytest.mark.parametrize("freq", [60.0, 150.0, 2500.0, 3500.0])
 def test_bandpass_rejects_out_of_band(freq: float) -> None:
     assert _gain_db(freq) < -20

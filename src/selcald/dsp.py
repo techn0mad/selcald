@@ -40,9 +40,10 @@ def bandpass(data: npt.ArrayLike, low: float, high: float, rate: float,
         rate: Sample rate in Hz.
         order: Filter order (the band-pass design has twice as many poles).
     """
-    nyquist = 0.5 * rate
-    b, a = signal.butter(order, [low / nyquist, high / nyquist], btype='band')
-    return signal.lfilter(b, a, data)
+    # Second-order sections: the equivalent (b, a) polynomial form is
+    # numerically unstable for this design at rates of 22.05 kHz and up.
+    sos = signal.butter(order, [low, high], btype='band', fs=rate, output='sos')
+    return signal.sosfilt(sos, data)
 
 
 # Decimation factors used by the correlating tools (analyze, receiver):
