@@ -22,8 +22,9 @@ FREQS = [t.frequency for t in Tone]
 
 
 @pytest.mark.parametrize("run", [analyze.analyze, receiver.receiver], ids=["analyze", "receiver"])
-def test_templates_cover_tone_table(run: Callable[[str], None], sample_wav_11k: Path,
-                                    monkeypatch: pytest.MonkeyPatch) -> None:
+def test_templates_cover_tone_table(
+    run: Callable[[str], None], sample_wav_11k: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     seen: list[float] = []
     real = dsp.tone
 

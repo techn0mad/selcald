@@ -93,8 +93,9 @@ def test_record_command_writes_wav(fake_pyaudio: types.SimpleNamespace, tmp_path
     assert fake_pyaudio.terminated
 
 
-def test_record_without_pyaudio_explains(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
-                                         capsys: pytest.CaptureFixture[str]) -> None:
+def test_record_without_pyaudio_explains(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     from selcald.cli import main
 
     monkeypatch.setitem(sys.modules, "pyaudio", None)
@@ -133,8 +134,9 @@ def test_nonpositive_seconds_rejected(seconds: str, tmp_path: Path) -> None:
     assert not (tmp_path / "x.wav").exists()
 
 
-def test_broken_pyaudio_install_is_not_reported_as_missing(monkeypatch: pytest.MonkeyPatch,
-                                                           tmp_path: Path) -> None:
+def test_broken_pyaudio_install_is_not_reported_as_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     import selcald.stream as stream
     from selcald.cli import main
 

@@ -30,21 +30,19 @@ def chunks_to_array(chunks: Iterable[bytes]) -> npt.NDArray[np.int16]:
     return np.concatenate(arrays)
 
 
-def record(seconds: float = RECORD_SECONDS, rate: int = RATE,
-           chunksize: int = CHUNKSIZE) -> npt.NDArray[np.int16]:
+def record(
+    seconds: float = RECORD_SECONDS, rate: int = RATE, chunksize: int = CHUNKSIZE
+) -> npt.NDArray[np.int16]:
     """Capture mono int16 audio from the default input device."""
     import pyaudio  # optional dependency; imported only when recording
 
     p = pyaudio.PyAudio()
     try:
-        stream = p.open(format=pyaudio.paInt16,
-                        channels=1,
-                        rate=rate,
-                        input=True,
-                        frames_per_buffer=chunksize)
+        stream = p.open(
+            format=pyaudio.paInt16, channels=1, rate=rate, input=True, frames_per_buffer=chunksize
+        )
         try:
-            chunks = [stream.read(chunksize)
-                      for _ in range(int(rate / chunksize * seconds))]
+            chunks = [stream.read(chunksize) for _ in range(int(rate / chunksize * seconds))]
         finally:
             try:
                 stream.stop_stream()
@@ -65,10 +63,15 @@ def _positive_float(text: str) -> float:
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     """Add the ``record`` command's arguments to ``parser``."""
-    parser.add_argument("output", nargs="?", default="out.wav",
-                        help="WAV file to write (default: %(default)s)")
-    parser.add_argument("--seconds", type=_positive_float, default=RECORD_SECONDS,
-                        help="recording length (default: %(default)s)")
+    parser.add_argument(
+        "output", nargs="?", default="out.wav", help="WAV file to write (default: %(default)s)"
+    )
+    parser.add_argument(
+        "--seconds",
+        type=_positive_float,
+        default=RECORD_SECONDS,
+        help="recording length (default: %(default)s)",
+    )
 
 
 def run(args: argparse.Namespace) -> int:
@@ -78,8 +81,7 @@ def run(args: argparse.Namespace) -> int:
     except ModuleNotFoundError as exc:
         if exc.name != "pyaudio":
             raise
-        print("Live capture needs PyAudio: pip install 'selcald[audio]'",
-              file=sys.stderr)
+        print("Live capture needs PyAudio: pip install 'selcald[audio]'", file=sys.stderr)
         return 2
 
     wavfile.write(args.output, RATE, data)

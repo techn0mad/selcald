@@ -30,26 +30,25 @@ def analyze(file_name):
     """
     sig_rate, sig_noise = dsp.read_wav(file_name)
 
-    print('file: ', file_name, ' rate: ', sig_rate, ' len: ', len(sig_noise))
+    print("file: ", file_name, " rate: ", sig_rate, " len: ", len(sig_noise))
 
     sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, dsp.CORRELATOR_DECIMATION)
-    print('length after decimation: ', len(sig_noise))
+    print("length after decimation: ", len(sig_noise))
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
     correlations = []
     for tone in Tone:
         template = dsp.tone(tone.frequency, FLT_LEN, sig_rate, amp=AMPLITUDE)
-        corr = np.abs(signal.correlate(sig_noise, template, mode='same'))
+        corr = np.abs(signal.correlate(sig_noise, template, mode="same"))
         correlations.append(corr)
-        print(f'{tone.letter}: {log10(corr.sum())}')
+        print(f"{tone.letter}: {log10(corr.sum())}")
 
     fig, axes = plt.subplots(len(correlations), 1, sharex=True, sharey=True)
     for ax, corr in zip(axes, correlations, strict=True):
         ax.plot(corr)
-        ax.axhline(np.average(corr), ls=':')
-        ax.axis('off')
+        ax.axhline(np.average(corr), ls=":")
+        ax.axis("off")
 
     fig.set_tight_layout(True)
     return fig
-

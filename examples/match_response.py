@@ -6,6 +6,7 @@ template grows from 32 to 256 cycles.
 
 Run with: uv run python examples/match_response.py
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy import signal
@@ -32,16 +33,16 @@ for length in [32, 64, 100, 128, 256]:
 
     for freq in freqs:
         sig_tx = tone(freq * 1.0, length)  # Test tone
-        resp = np.abs(signal.correlate(sig, sig_tx, mode='same'))
+        resp = np.abs(signal.correlate(sig, sig_tx, mode="same"))
         response.append(resp.sum())
 
-    ax.semilogy(freqs, response, label=f'len = {length}')
-    ax.set_title('Matched filter response')
+    ax.semilogy(freqs, response, label=f"len = {length}")
+    ax.set_title("Matched filter response")
 
-    ax.axvline(626.67, ls=':')  # Guardband markers
-    ax.axvline(695.01, ls=':')
+    ax.axvline(626.67, ls=":")  # Guardband markers
+    ax.axvline(695.01, ls=":")
 
-    ax.legend(loc='best')
+    ax.legend(loc="best")
     ax.margins(0, 0.1)
 
 fig.set_tight_layout(True)

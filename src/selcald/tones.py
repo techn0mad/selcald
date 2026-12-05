@@ -82,10 +82,22 @@ class Tone(Enum):
 
 
 _PHONETIC = {
-    "A": "Alfa", "B": "Bravo", "C": "Charlie", "D": "Delta",
-    "E": "Echo", "F": "Foxtrot", "G": "Golf", "H": "Hotel",
-    "J": "Juliett", "K": "Kilo", "L": "Lima", "M": "Mike",
-    "P": "Papa", "Q": "Quebec", "R": "Romeo", "S": "Sierra",
+    "A": "Alfa",
+    "B": "Bravo",
+    "C": "Charlie",
+    "D": "Delta",
+    "E": "Echo",
+    "F": "Foxtrot",
+    "G": "Golf",
+    "H": "Hotel",
+    "J": "Juliett",
+    "K": "Kilo",
+    "L": "Lima",
+    "M": "Mike",
+    "P": "Papa",
+    "Q": "Quebec",
+    "R": "Romeo",
+    "S": "Sierra",
 }
 
 _BY_NAME = {name.upper(): letter for letter, name in _PHONETIC.items()}

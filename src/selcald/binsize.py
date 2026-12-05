@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-'''
+"""
 Calculate the optimum bin sizes to fit the selcal tone assignments
 
-'''
+"""
+
 import math
 
 from selcald.tones import Tone
@@ -17,6 +18,7 @@ class SelcalParams:
     tolerances, and associated DFT bins are attributes.
 
     """
+
     def __init__(self, samplerate):
         self.rate = samplerate
         self.samplerate = samplerate * 1.0
@@ -31,18 +33,15 @@ class SelcalParams:
         self.bin_error = {}
 
         for tone in range(len(self.selcal_tones)):
-            self.tone_lower[tone] = \
-                self.selcal_tones[tone] * (1 - self.log_tone_tolerance)
-            self.tone_upper[tone] = \
-                self.selcal_tones[tone] * (1 + self.log_tone_tolerance)
-            self.tone_window[tone] = \
-                self.tone_upper[tone] - self.tone_lower[tone]
+            self.tone_lower[tone] = self.selcal_tones[tone] * (1 - self.log_tone_tolerance)
+            self.tone_upper[tone] = self.selcal_tones[tone] * (1 + self.log_tone_tolerance)
+            self.tone_window[tone] = self.tone_upper[tone] - self.tone_lower[tone]
 
         for tone in range(12, 28):
             index = tone - 12
             lower = math.pow(10, (2.0 + ((tone - 1) * self.log_tone_step)))
             upper = math.pow(10, (2.0 + (tone * self.log_tone_step)))
-            self.tone_step[index] = (upper - lower)
+            self.tone_step[index] = upper - lower
 
     def calc_bin_error(self, binsize):
         """
@@ -53,18 +52,18 @@ class SelcalParams:
         scores are better.
         """
         self.samplesize = binsize
-        self.binsize = (self.samplerate / self.samplesize)
-        self.bintime = (self.samplesize / self.samplerate)
+        self.binsize = self.samplerate / self.samplesize
+        self.bintime = self.samplesize / self.samplerate
         avg_err = 0.0
         for tone in range(len(self.selcal_tones)):
-            self.bin_center[tone] = \
-                ((1.0 * int(self.selcal_tones[tone] / self.binsize)) + 0.5) \
-                * self.binsize
+            self.bin_center[tone] = (
+                (1.0 * int(self.selcal_tones[tone] / self.binsize)) + 0.5
+            ) * self.binsize
             bin_err = abs(self.selcal_tones[tone] - self.bin_center[tone])
             self.bin_error[tone] = bin_err
             if bin_err > 0:
                 avg_err = avg_err + math.log10(bin_err)
-        return(avg_err)
+        return avg_err
 
     def print_bin_error(self, samplerate, samplesize):
         """
@@ -72,29 +71,31 @@ class SelcalParams:
         each DFT bin versus the selcal tone frequency.
 
         """
-        binsize = (samplerate / samplesize)
-        print("=== Rate: ",
-              samplerate,
-              " size : ",
-              samplesize,
-              " time: ",
-              samplesize * 1.0 / samplerate,
-              " ===")
+        binsize = samplerate / samplesize
+        print(
+            "=== Rate: ",
+            samplerate,
+            " size : ",
+            samplesize,
+            " time: ",
+            samplesize * 1.0 / samplerate,
+            " ===",
+        )
         for tone in range(len(self.selcal_tones)):
-            self.bin_center[tone] = \
-                ((1.0 * int(self.selcal_tones[tone] / binsize)) + 0.5) \
-                * binsize
+            self.bin_center[tone] = ((1.0 * int(self.selcal_tones[tone] / binsize)) + 0.5) * binsize
             bin_err = self.selcal_tones[tone] - self.bin_center[tone]
-            print("Tone: ",
-                  tone,
-                  " freq: ",
-                  self.selcal_tones[tone],
-                  " bin: ",
-                  self.bin_center[tone],
-                  " err: ",
-                  bin_err,
-                  " tol: ",
-                  self.selcal_tones[tone] * self.log_tone_tolerance)
+            print(
+                "Tone: ",
+                tone,
+                " freq: ",
+                self.selcal_tones[tone],
+                " bin: ",
+                self.bin_center[tone],
+                " err: ",
+                bin_err,
+                " tol: ",
+                self.selcal_tones[tone] * self.log_tone_tolerance,
+            )
         print()
 
     def search_err(self, upper_bound):
@@ -117,14 +118,16 @@ class SelcalParams:
                     min_err = err
                     min_size = size
 
-            print("rate: ",
-                  self.rate,
-                  " size ",
-                  min_size,
-                  " time ",
-                  (min_size * 1.0 / self.rate),
-                  " error ",
-                  min_err)
+            print(
+                "rate: ",
+                self.rate,
+                " size ",
+                min_size,
+                " time ",
+                (min_size * 1.0 / self.rate),
+                " error ",
+                min_err,
+            )
             results.append((min_size, min_err))
             upper_bound = min_size
         return results

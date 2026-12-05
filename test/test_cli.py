@@ -45,8 +45,9 @@ def test_no_subcommand_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> N
 
 
 @pytest.mark.parametrize("tool", PLOT_TOOLS)
-def test_save_writes_image_without_showing(tool: str, sample_wav_11k: Path, tmp_path: Path,
-                                           show_calls: list[int]) -> None:
+def test_save_writes_image_without_showing(
+    tool: str, sample_wav_11k: Path, tmp_path: Path, show_calls: list[int]
+) -> None:
     image = tmp_path / f"{tool}.png"
     assert main([tool, str(sample_wav_11k), "--save", str(image)]) == 0
     assert image.stat().st_size > 1000
@@ -55,9 +56,14 @@ def test_save_writes_image_without_showing(tool: str, sample_wav_11k: Path, tmp_
 
 
 @pytest.mark.parametrize("tool", PLOT_TOOLS)
-def test_no_plot_prints_results_only(tool: str, sample_wav_11k: Path, tmp_path: Path,
-                                     show_calls: list[int], monkeypatch: pytest.MonkeyPatch,
-                                     capsys: pytest.CaptureFixture[str]) -> None:
+def test_no_plot_prints_results_only(
+    tool: str,
+    sample_wav_11k: Path,
+    tmp_path: Path,
+    show_calls: list[int],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     monkeypatch.chdir(tmp_path)
     assert main([tool, str(sample_wav_11k), "--no-plot"]) == 0
     assert show_calls == []
@@ -71,7 +77,9 @@ def test_default_shows_plot(tool: str, sample_wav_11k: Path, show_calls: list[in
     assert show_calls == [1]
 
 
-def test_analyze_prints_tone_scores(sample_wav_11k: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_analyze_prints_tone_scores(
+    sample_wav_11k: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     main(["analyze", str(sample_wav_11k), "--no-plot"])
     out = capsys.readouterr().out
     assert "\nA: " in out and "\nS: " in out
@@ -84,7 +92,9 @@ def test_save_and_no_plot_are_exclusive(sample_wav_11k: Path, tmp_path: Path) ->
 
 
 @pytest.mark.parametrize("tool", PLOT_TOOLS)
-def test_missing_file_exits_1(tool: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_missing_file_exits_1(
+    tool: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     missing = tmp_path / "nope.wav"
     assert main([tool, str(missing), "--no-plot"]) == 1
     err = capsys.readouterr().err
@@ -92,7 +102,9 @@ def test_missing_file_exits_1(tool: str, tmp_path: Path, capsys: pytest.CaptureF
 
 
 @pytest.mark.parametrize("tool", PLOT_TOOLS)
-def test_unsupported_rate_exits_1(tool: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_unsupported_rate_exits_1(
+    tool: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     wav = tmp_path / "8k.wav"
     wavfile.write(wav, 8000, np.zeros(8000, dtype=np.int16))
     assert main([tool, str(wav), "--no-plot"]) == 1
@@ -121,8 +133,9 @@ def test_console_script_is_registered() -> None:
 
 
 def test_python_dash_m_selcald() -> None:
-    result = subprocess.run([sys.executable, "-m", "selcald", "--help"],
-                            capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        [sys.executable, "-m", "selcald", "--help"], capture_output=True, text=True, check=False
+    )
     assert result.returncode == 0
     assert "analyze" in result.stdout
 
@@ -135,14 +148,17 @@ def _stereo(tmp_path: Path, rate: int) -> Path:
 
 @pytest.mark.parametrize("tool", PLOT_TOOLS)
 @pytest.mark.parametrize("rate", [11025, 44100])
-def test_stereo_input_exits_1_with_clear_message(tool: str, rate: int, tmp_path: Path,
-                                                 capsys: pytest.CaptureFixture[str]) -> None:
+def test_stereo_input_exits_1_with_clear_message(
+    tool: str, rate: int, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     assert main([tool, str(_stereo(tmp_path, rate)), "--no-plot"]) == 1
     assert "expected a mono WAV, got 2 channels" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("tool", PLOT_TOOLS)
-def test_non_wav_input_exits_1(tool: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_non_wav_input_exits_1(
+    tool: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     junk = tmp_path / "junk.wav"
     junk.write_text("hello, not audio")
     assert main([tool, str(junk), "--no-plot"]) == 1
@@ -150,7 +166,9 @@ def test_non_wav_input_exits_1(tool: str, tmp_path: Path, capsys: pytest.Capture
     assert err.startswith("selcald: error:") and "junk.wav" in err
 
 
-def test_internal_errors_are_not_hidden(sample_wav_11k: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_internal_errors_are_not_hidden(
+    sample_wav_11k: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import selcald.analyze
 
     def bug(file_name: str) -> None:
@@ -170,13 +188,13 @@ def test_spectrum_help_shows_percent_sign(capsys: pytest.CaptureFixture[str]) ->
 
 @pytest.mark.parametrize("name", ["plot.xyz", "plot"])
 def test_save_rejects_unknown_or_missing_extension_before_analysis(
-        name: str, sample_wav_11k: Path, tmp_path: Path,
-        capsys: pytest.CaptureFixture[str]) -> None:
+    name: str, sample_wav_11k: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["analyze", str(sample_wav_11k), "--save", str(tmp_path / name)])
     assert exc.value.code == 2
     out, err = capsys.readouterr()
-    assert out == ""                      # analysis never ran
+    assert out == ""  # analysis never ran
     assert "png" in err and "svg" in err  # lists supported formats
     assert list(tmp_path.iterdir()) == []
 
@@ -195,8 +213,9 @@ def test_main_leaves_matplotlib_backend_alone(sample_wav_11k: Path, tmp_path: Pa
     assert plt.get_backend() == "pdf"
 
 
-def test_figure_closed_even_if_save_fails(sample_wav_11k: Path, tmp_path: Path,
-                                          monkeypatch: pytest.MonkeyPatch) -> None:
+def test_figure_closed_even_if_save_fails(
+    sample_wav_11k: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from matplotlib.figure import Figure
 
     def fail(*args: object, **kwargs: object) -> None:
@@ -223,6 +242,6 @@ def test_importing_dunder_main_does_not_run_cli(monkeypatch: pytest.MonkeyPatch)
     import importlib
 
     monkeypatch.delitem(sys.modules, "selcald.__main__", raising=False)
-    monkeypatch.setattr(sys, "argv", ["selcald"])   # would be a usage error if run
+    monkeypatch.setattr(sys, "argv", ["selcald"])  # would be a usage error if run
     importlib.import_module("selcald.__main__")
     sys.modules.pop("selcald.__main__", None)

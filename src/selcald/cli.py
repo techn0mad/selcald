@@ -18,7 +18,8 @@ def _image_path(text: str) -> Path:
     path = Path(text)
     if path.suffix.lstrip(".").lower() not in formats:
         raise argparse.ArgumentTypeError(
-            f"{text!r} needs an image extension: {', '.join('.' + f for f in formats)}")
+            f"{text!r} needs an image extension: {', '.join('.' + f for f in formats)}"
+        )
     return path
 
 
@@ -33,11 +34,14 @@ def _sample_rate(text: str) -> int:
 def _add_plot_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("wav", type=Path, help="WAV recording to analyze (mono)")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--save", metavar="IMAGE", type=_image_path,
-                       help="write the plot to IMAGE instead of showing it; the "
-                            "format comes from the extension (.png, .svg, .pdf, ...)")
-    group.add_argument("--no-plot", action="store_true",
-                       help="print results only; don't plot")
+    group.add_argument(
+        "--save",
+        metavar="IMAGE",
+        type=_image_path,
+        help="write the plot to IMAGE instead of showing it; the "
+        "format comes from the extension (.png, .svg, .pdf, ...)",
+    )
+    group.add_argument("--no-plot", action="store_true", help="print results only; don't plot")
 
 
 def _run_plot_tool(tool: Callable[[str], Any], args: argparse.Namespace) -> int:
@@ -89,43 +93,58 @@ def build_parser() -> argparse.ArgumentParser:
     from selcald import __version__, stream
 
     parser = argparse.ArgumentParser(
-        prog="selcald", description="SELCAL (selective calling) tone analysis tools.")
+        prog="selcald", description="SELCAL (selective calling) tone analysis tools."
+    )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(title="commands", metavar="COMMAND", required=True)
 
     p = commands.add_parser(
-        "analyze", help="correlate a recording against each tone over the whole file",
+        "analyze",
+        help="correlate a recording against each tone over the whole file",
         description="Print a log10 correlation score per SELCAL tone and plot "
-                    "the correlation trace for each tone.")
+        "the correlation trace for each tone.",
+    )
     _add_plot_options(p)
     p.set_defaults(func=_analyze)
 
     p = commands.add_parser(
-        "spectrum", help="plot the power spectrum with the SELCAL tones marked",
+        "spectrum",
+        help="plot the power spectrum with the SELCAL tones marked",
         description="Plot the Welch power spectrum of a recording, marking each "
-                    "SELCAL tone and a +/-2% band around it.")
+        "SELCAL tone and a +/-2% band around it.",
+    )
     _add_plot_options(p)
     p.set_defaults(func=_spectrum)
 
     p = commands.add_parser(
-        "receiver", help="correlate frame by frame and show the strongest tones",
+        "receiver",
+        help="correlate frame by frame and show the strongest tones",
         description="Print per-frame log10 correlation scores, bracketing the two "
-                    "strongest tones in each frame, and plot them as a surface.")
+        "strongest tones in each frame, and plot them as a surface.",
+    )
     _add_plot_options(p)
     p.set_defaults(func=_receiver)
 
     p = commands.add_parser(
-        "binsize", help="find DFT block sizes whose bins fit the SELCAL tones",
+        "binsize",
+        help="find DFT block sizes whose bins fit the SELCAL tones",
         description="For each sample rate, search for block sizes whose DFT bin "
-                    "centres best match the SELCAL tone frequencies.")
-    p.add_argument("--rate", type=_sample_rate, action="append", metavar="HZ",
-                   help="sample rate to search (repeatable; default: "
-                        "44100 32000 22050 16000 11025 8000 4000)")
+        "centres best match the SELCAL tone frequencies.",
+    )
+    p.add_argument(
+        "--rate",
+        type=_sample_rate,
+        action="append",
+        metavar="HZ",
+        help="sample rate to search (repeatable; default: 44100 32000 22050 16000 11025 8000 4000)",
+    )
     p.set_defaults(func=_binsize)
 
     p = commands.add_parser(
-        "record", help="record a clip from the default audio input (needs selcald[audio])",
-        description="Record mono 16 kHz audio from the default input device to a WAV file.")
+        "record",
+        help="record a clip from the default audio input (needs selcald[audio])",
+        description="Record mono 16 kHz audio from the default input device to a WAV file.",
+    )
     stream.add_arguments(p)
     p.set_defaults(func=_record)
 

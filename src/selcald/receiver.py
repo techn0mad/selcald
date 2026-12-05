@@ -32,10 +32,10 @@ def receiver(file_name):
     """
     sig_rate, sig_noise = dsp.read_wav(file_name)
 
-    print('file: ', file_name, ' rate: ', sig_rate, ' len: ', len(sig_noise))
+    print("file: ", file_name, " rate: ", sig_rate, " len: ", len(sig_noise))
 
     sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, dsp.CORRELATOR_DECIMATION)
-    print('length after decimation: ', len(sig_noise))
+    print("length after decimation: ", len(sig_noise))
 
     frame_len = int(sig_rate * FRAME_TIME)
     frames = int((len(sig_noise) / frame_len) + 1)
@@ -44,34 +44,32 @@ def receiver(file_name):
 
     template = []
     for tone in range(0, len(TONES)):
-        template.append(dsp.tone(TONES[tone], frame_len, sig_rate,
-                                  amp=AMPLITUDE))
+        template.append(dsp.tone(TONES[tone], frame_len, sig_rate, amp=AMPLITUDE))
 
     # See http://stackoverflow.com/questions/23507217/
     #         python-plotting-2d-data-on-to-3d-axes
     fig = plt.figure()
-    ax = fig.add_subplot(111, projection='3d')
+    ax = fig.add_subplot(111, projection="3d")
 
     y = np.arange(len(TONES))
-    print(' Index     A      B      C      D      E      F      G', end='')
-    print('      H      J      K      L      M      P      Q      R', end='')
-    print('      S     Avg')
+    print(" Index     A      B      C      D      E      F      G", end="")
+    print("      H      J      K      L      M      P      Q      R", end="")
+    print("      S     Avg")
 
     x = range(0, frames)
     X, Y = np.meshgrid(y, x)
     Z = np.zeros((len(x), len(y)))
 
     for frame in range(0, frames):
-
         beg = frame * frame_len
-        end = (frame+1) * frame_len
+        end = (frame + 1) * frame_len
 
         corr = np.zeros(len(TONES))
 
         for tone in range(0, len(TONES)):
-            corr[tone] = log10(np.abs(signal.correlate(sig_noise[beg:end],
-                                                       template[tone],
-                                                       mode='same')).sum())
+            corr[tone] = log10(
+                np.abs(signal.correlate(sig_noise[beg:end], template[tone], mode="same")).sum()
+            )
             Z[frame, tone] = corr[tone]
 
         max1 = 0.0
@@ -86,21 +84,20 @@ def receiver(file_name):
                 max2 = corr[tone]
                 max2idx = tone
 
-        print(f'{frame:6d}: ', end='')
+        print(f"{frame:6d}: ", end="")
         avg = np.mean(corr)
         for tone in range(0, len(TONES)):
             if tone in (max1idx, max2idx):
-                print(f'[{corr[tone]:2.2f}]', end='')
+                print(f"[{corr[tone]:2.2f}]", end="")
             else:
                 if corr[tone] > avg:
-                    print(f' {corr[tone]:2.2f} ', end='')
+                    print(f" {corr[tone]:2.2f} ", end="")
                 else:
-                    print('   .   ', end='')
+                    print("   .   ", end="")
 
-        print(f' {avg:2.2f}')
+        print(f" {avg:2.2f}")
 
-    ax.plot_surface(X, Y, Z, rstride=1, cstride=1000, color='w', shade=True,
-                    lw=.5)
+    ax.plot_surface(X, Y, Z, rstride=1, cstride=1000, color="w", shade=True, lw=0.5)
     # ax.plot_wireframe(X, Y, Z, rstride=1, cstride=1000, lw=.5)
 
     ax.set_title(file_name)
@@ -114,4 +111,3 @@ def receiver(file_name):
     ax.view_init(30, -130)
 
     return fig
-

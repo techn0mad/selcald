@@ -32,8 +32,9 @@ def tone(freq: float, n_samples: int, rate: float, amp: float = 1.0) -> npt.NDAr
     return amp * np.sin(2 * np.pi * freq * t)
 
 
-def bandpass(data: npt.ArrayLike, low: float, high: float, rate: float,
-             order: int = 8) -> npt.NDArray[np.float64]:
+def bandpass(
+    data: npt.ArrayLike, low: float, high: float, rate: float, order: int = 8
+) -> npt.NDArray[np.float64]:
     """Butterworth band-pass filter.
 
     Args:
@@ -46,17 +47,17 @@ def bandpass(data: npt.ArrayLike, low: float, high: float, rate: float,
     # Second-order sections: the equivalent (b, a) polynomial form has poles
     # on or outside the unit circle for this design from 22.05 kHz up
     # (marginal there; diverges to NaN at 44.1 and 48 kHz).
-    sos = signal.butter(order, [low, high], btype='band', fs=rate, output='sos')
+    sos = signal.butter(order, [low, high], btype="band", fs=rate, output="sos")
     return signal.sosfilt(sos, data)
 
 
 # Decimation factors used by the correlating tools (analyze, receiver):
 # input rate -> factor, giving ~11 kHz (9.6 kHz for 48 kHz input).
 CORRELATOR_DECIMATION: Mapping[int, int] = {
-    44100: 4,   # -> 11025 Hz, Fmax 5512.5 Hz
-    48000: 5,   # -> 9600 Hz, Fmax 4800 Hz
-    22050: 2,   # -> 11025 Hz
-    11025: 1,   # unchanged
+    44100: 4,  # -> 11025 Hz, Fmax 5512.5 Hz
+    48000: 5,  # -> 9600 Hz, Fmax 4800 Hz
+    22050: 2,  # -> 11025 Hz
+    11025: 1,  # unchanged
 }
 
 
@@ -76,8 +77,9 @@ class UnsupportedSampleRate(InputError):
         self.rate = rate
 
 
-def decimate(data: npt.ArrayLike, rate: int,
-             factors: Mapping[int, int]) -> tuple[npt.NDArray[Any], int]:
+def decimate(
+    data: npt.ArrayLike, rate: int, factors: Mapping[int, int]
+) -> tuple[npt.NDArray[Any], int]:
     """Downsample ``data`` by the factor ``factors[rate]``.
 
     Returns:
@@ -96,8 +98,9 @@ def decimate(data: npt.ArrayLike, rate: int,
     return signal.decimate(data, factor), rate // factor
 
 
-def pink_noise(nrows: int, ncols: int = 16,
-               rng: np.random.Generator | None = None) -> npt.NDArray[np.float64]:
+def pink_noise(
+    nrows: int, ncols: int = 16, rng: np.random.Generator | None = None
+) -> npt.NDArray[np.float64]:
     """Generate approximately 1/f (pink) noise with the Voss-McCartney algorithm.
 
     See http://www.dsprelated.com/showarticle/908.php
