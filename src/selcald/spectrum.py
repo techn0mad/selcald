@@ -5,6 +5,7 @@
 #
 from __future__ import print_function
 import sys
+from collections.abc import Mapping
 import numpy as np
 from scipy import signal
 import matplotlib.pyplot as plt
@@ -15,7 +16,7 @@ from selcald.tones import Tone
 
 # input rate -> decimation factor, giving ~3.7 kHz (4.8 kHz for 48 kHz input),
 # just above the 1700 Hz band-pass edge.
-DECIMATION = {
+DECIMATION: Mapping[int, int] = {
     44100: 12,  # -> 3675 Hz, Fmax 1837.5 Hz
     48000: 10,  # -> 4800 Hz, Fmax 2400 Hz
     22050: 6,   # -> 3675 Hz

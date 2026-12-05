@@ -4,6 +4,7 @@
 
 import operator
 from collections.abc import Mapping
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -40,8 +41,9 @@ def bandpass(data: npt.ArrayLike, low: float, high: float, rate: float,
         rate: Sample rate in Hz.
         order: Filter order (the band-pass design has twice as many poles).
     """
-    # Second-order sections: the equivalent (b, a) polynomial form is
-    # numerically unstable for this design at rates of 22.05 kHz and up.
+    # Second-order sections: the equivalent (b, a) polynomial form has poles
+    # on or outside the unit circle for this design from 22.05 kHz up
+    # (marginal there; diverges to NaN at 44.1 and 48 kHz).
     sos = signal.butter(order, [low, high], btype='band', fs=rate, output='sos')
     return signal.sosfilt(sos, data)
 
@@ -65,12 +67,12 @@ class UnsupportedSampleRate(ValueError):
 
 
 def decimate(data: npt.ArrayLike, rate: int,
-             factors: Mapping[int, int]) -> tuple[npt.NDArray[np.float64], int]:
+             factors: Mapping[int, int]) -> tuple[npt.NDArray[Any], int]:
     """Downsample ``data`` by the factor ``factors[rate]``.
 
     Returns:
-        The decimated samples and the new (integer) sample rate. A factor
-        of 1 returns the input unchanged.
+        The decimated samples (float64) and the new integer sample rate.
+        A factor of 1 returns the input unchanged, keeping its dtype.
 
     Raises:
         UnsupportedSampleRate: if ``rate`` is not a key of ``factors``.
@@ -98,6 +100,8 @@ def pink_noise(nrows: int, ncols: int = 16,
     Returns:
         ``nrows`` samples, roughly zero-mean.
     """
+    if nrows < 1 or ncols < 1:
+        raise ValueError(f"nrows and ncols must be >= 1, got {nrows}, {ncols}")
     rng = np.random.default_rng() if rng is None else rng
     array = np.full((nrows, ncols), np.nan)
     array[0, :] = rng.random(ncols)

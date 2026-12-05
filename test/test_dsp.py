@@ -60,7 +60,8 @@ def test_bandpass_passes_selcal_tones(freq: float) -> None:
 
 @pytest.mark.parametrize("rate", [22050, 44100, 48000])
 def test_bandpass_is_stable_at_full_audio_rates(rate: int) -> None:
-    # An order-8 (b, a) design has poles outside the unit circle here.
+    # An order-8 (b, a) design is marginal at 22.05 kHz and diverges to NaN
+    # at 44.1/48 kHz; only the latter two fail with (b, a).
     assert abs(_gain_db(716.1, rate)) < 0.5
     assert _gain_db(3500.0, rate) < -20
 
@@ -164,3 +165,9 @@ def test_pink_noise_spectrum_falls_about_10db_per_decade() -> None:
     band = (f > 1e-3) & (f < 1e-1)
     slope = np.polyfit(np.log10(f[band]), np.log10(psd[band]), 1)[0]
     assert -1.3 < slope < -0.7   # 1/f noise has slope -1
+
+
+@pytest.mark.parametrize("nrows, ncols", [(0, 16), (-1, 16), (10, 0)])
+def test_pink_noise_rejects_empty_shape(nrows: int, ncols: int) -> None:
+    with pytest.raises(ValueError):
+        dsp.pink_noise(nrows, ncols)
