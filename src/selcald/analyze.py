@@ -78,7 +78,7 @@ def analyze(file_name):
 
     if decimate > 1:
         sig_noise = signal.decimate(sig_noise, decimate)
-        sig_rate = sig_rate / decimate
+        sig_rate = sig_rate // decimate
     print('length after decimation: ', len(sig_noise))
 
     sig_noise = butter_bandpass_filter(sig_noise, 270, 1700, sig_rate, order=8)

@@ -11,6 +11,7 @@ import pytest
 
 from selcald.analyze import analyze
 from selcald.receiver import receiver
+from selcald.spectrum import spectrum
 
 pytestmark = pytest.mark.filterwarnings(
     "ignore:Chunk \\(non-data\\) not understood:scipy.io.wavfile.WavFileWarning",
@@ -36,6 +37,12 @@ def test_analyze_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.C
 def test_receiver_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.CaptureFixture[str]) -> None:
     receiver(str(request.getfixturevalue(wav)))
     assert "Index" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("wav", ["sample_wav", "sample_wav_11k"])
+def test_spectrum_runs(wav: str, request: pytest.FixtureRequest, capsys: pytest.CaptureFixture[str]) -> None:
+    spectrum(str(request.getfixturevalue(wav)))
+    assert "length after decimation" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("module", ["selcald.match_frequency", "selcald.match_response"])

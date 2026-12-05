@@ -96,7 +96,7 @@ def receiver(file_name):
 
     if decimate > 1:
         sig_noise = signal.decimate(sig_noise, decimate)
-        sig_rate = sig_rate / decimate
+        sig_rate = sig_rate // decimate
     print('length after decimation: ', len(sig_noise))
 
     frame_len = int(sig_rate * FRAME_TIME)
