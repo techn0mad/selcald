@@ -41,8 +41,11 @@ def spectrum(file_name: str) -> Figure:
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
+    # Short recordings: use the whole signal as one segment (what SciPy would
+    # fall back to anyway, minus its warning).
+    nperseg = min(2048, len(sig_noise))
     sig_f, welch_spec = signal.welch(
-        sig_noise, sig_rate, nperseg=2048, nfft=65536, scaling="spectrum"
+        sig_noise, sig_rate, nperseg=nperseg, nfft=65536, scaling="spectrum"
     )
 
     fig = plt.figure()

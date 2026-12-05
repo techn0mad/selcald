@@ -23,7 +23,7 @@ def _wav(tmp_path: Path, name: str, rate: int, data: np.ndarray) -> Path:
 @pytest.mark.parametrize("n_samples", [0, 10, 1000])
 def test_read_wav_rejects_recordings_shorter_than_one_frame(tmp_path: Path, n_samples: int) -> None:
     wav = _wav(tmp_path, "short.wav", 44100, np.zeros(n_samples, dtype=np.int16))
-    with pytest.raises(dsp.BadWavFile, match=r"too short.*at least 0\.1 s"):
+    with pytest.raises(dsp.BadWavFile, match=r"too short.*need at least 4410 samples \(0\.1 s"):
         dsp.read_wav(wav)
 
 
@@ -156,3 +156,26 @@ def test_recorded_audio_rate_is_accepted_by_every_analysis_tool() -> None:
 
     assert stream.RATE in dsp.CORRELATOR_DECIMATION  # analyze, receiver
     assert stream.RATE in spectrum.DECIMATION
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_read_wav_rejects_non_finite_samples(tmp_path: Path, bad: float) -> None:
+    data = np.zeros(11025, dtype=np.float32)
+    data[100] = bad
+    wav = _wav(tmp_path, "nonfinite.wav", 11025, data)
+    with pytest.raises(dsp.BadWavFile, match="NaN or infinite"):
+        dsp.read_wav(wav)
+
+
+@pytest.mark.parametrize("rate", [8000, 11025, 16000, 22050, 44100, 48000])
+def test_exactly_one_receiver_frame_is_accepted_by_every_tool(rate: int, tmp_path: Path) -> None:
+    from selcald.receiver import FRAME_TIME
+
+    n = int(rate * FRAME_TIME)  # the receiver's frame length in samples
+    noise = (np.random.default_rng(rate).standard_normal(n) * 1000).astype(np.int16)
+    wav = _wav(tmp_path, "one-frame.wav", rate, noise)
+    for tool in TOOLS:
+        assert main([tool, str(wav), "--no-plot"]) == 0, tool
+    short = _wav(tmp_path, "short.wav", rate, noise[:-1])
+    with pytest.raises(dsp.BadWavFile, match=f"need at least {n} samples"):
+        dsp.read_wav(short)

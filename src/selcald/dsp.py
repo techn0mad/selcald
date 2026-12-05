@@ -155,9 +155,16 @@ def pink_noise(
     return noise
 
 
-# Shortest recording the tools can analyse: one 100 ms receiver frame. (It is
-# also well above the length SciPy's decimation filter needs.)
-MIN_SECONDS = 0.1
+# Length of one receiver frame. The shortest recording the tools accept is one
+# frame, int(rate * FRAME_SECONDS) samples, which is also well above the length
+# SciPy's decimation filter needs.
+FRAME_SECONDS = 0.1
+MIN_SECONDS = FRAME_SECONDS
+
+
+def frame_samples(rate: int) -> int:
+    """Number of samples in one receiver frame at ``rate`` Hz."""
+    return int(rate * FRAME_SECONDS)
 
 
 def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
@@ -169,7 +176,8 @@ def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
     Raises:
         OSError: if the file can't be opened.
         BadWavFile: if it isn't a valid WAV file, has more than one channel,
-            or is shorter than MIN_SECONDS.
+            is shorter than one frame (MIN_SECONDS), or contains NaN or
+            infinite samples.
     """
     try:
         rate, data = wavfile.read(path)
@@ -177,9 +185,13 @@ def read_wav(path: str | PathLike[str]) -> tuple[int, npt.NDArray[Any]]:
         raise BadWavFile(f"{path}: not a readable WAV file ({exc})") from exc
     if data.ndim != 1:
         raise BadWavFile(f"{path}: expected a mono WAV, got {data.shape[1]} channels")
-    if len(data) < MIN_SECONDS * rate:
+    rate = int(rate)
+    needed = frame_samples(rate)
+    if len(data) < needed:
         raise BadWavFile(
-            f"{path}: recording too short ({len(data)} samples, {len(data) / rate:.3f} s);"
-            f" need at least {MIN_SECONDS} s"
+            f"{path}: recording too short ({len(data)} samples); need at least"
+            f" {needed} samples ({MIN_SECONDS} s at {rate} Hz)"
         )
-    return int(rate), data
+    if data.dtype.kind == "f" and not np.isfinite(data).all():
+        raise BadWavFile(f"{path}: contains NaN or infinite samples")
+    return rate, data

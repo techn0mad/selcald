@@ -10,7 +10,7 @@ from matplotlib.figure import Figure
 from selcald import dsp
 from selcald.tones import Tone
 
-FRAME_TIME = 0.1  # Frame time in seconds
+FRAME_TIME = dsp.FRAME_SECONDS  # Frame time in seconds
 
 TONES = [tone.frequency for tone in Tone]
 
@@ -37,7 +37,7 @@ def receiver(file_name: str) -> Figure:
     sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, dsp.CORRELATOR_DECIMATION)
     print("length after decimation: ", len(sig_noise))
 
-    frame_len = int(sig_rate * FRAME_TIME)
+    frame_len = dsp.frame_samples(sig_rate)
     frames = math.ceil(len(sig_noise) / frame_len)  # no empty trailing frame
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
