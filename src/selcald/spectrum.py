@@ -1,10 +1,7 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Run with "ipython -i --matplotlib=qt spectrum.py <file>.wav"
-#
 from __future__ import print_function
-import sys
 from collections.abc import Mapping
 import numpy as np
 from scipy import signal
@@ -62,7 +59,3 @@ def spectrum(file_name):
 
     return fig
 
-
-if __name__ == "__main__":
-    spectrum(sys.argv[1])
-    plt.show()

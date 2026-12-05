@@ -131,25 +131,18 @@ class SelcalParams:
         return results
 
 
-if __name__ == '__main__':
-    _samplerates = [44100, 32000, 22050, 16000, 11025, 8000, 4000]
-    for rate in _samplerates:
-        params = SelcalParams(rate)
-        upper_bound = int(rate / 9)
-        params.search_err(upper_bound)
-        print()
+DEFAULT_RATES = (44100, 32000, 22050, 16000, 11025, 8000, 4000)
 
-    # rate:  44100  size  4580  time  0.103854875283  error  -3.60366543025
-    params.print_bin_error(44100, 4580)
-    # rate:  32000  size  3553  time  0.11103125  error  -3.36174781256
-    params.print_bin_error(32000, 3553)
-    # rate:  22050  size  2290  time  0.103854875283  error  -3.60366543025
-    params.print_bin_error(22050, 2290)
-    # rate:  16000  size  1662  time  0.103875  error  -2.49558719312
-    params.print_bin_error(16000, 1662)
-    # rate:  11025  size  1145  time  0.103854875283  error  -3.60366543025
-    params.print_bin_error(11025, 1145)
-    # rate:  8000  size  831  time  0.103875  error  -2.49558719312
-    params.print_bin_error(8000, 831)
-    # rate:  4000  size  361  time  0.09025  error  -1.53481794027
-    params.print_bin_error(4000, 361)
+
+def report(rates=DEFAULT_RATES):
+    """Search each sample rate for low-error block sizes, then print the
+    per-tone bin error for the best block size found at each rate."""
+    best = []
+    for rate in rates:
+        params = SelcalParams(rate)
+        results = params.search_err(int(rate / 9))
+        print()
+        if results:
+            best.append((params, rate, results[0][0]))
+    for params, rate, size in best:
+        params.print_bin_error(rate, size)

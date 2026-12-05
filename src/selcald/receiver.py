@@ -1,10 +1,7 @@
 # SPDX-FileCopyrightText: 2013-2026 Larry Gadallah
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Run with "ipython --matplotlib=qt receiver.py <file>.wav"
-#
 from __future__ import print_function
-import sys
 import numpy as np
 from scipy import signal
 from scipy.io.wavfile import read
@@ -120,7 +117,3 @@ def receiver(file_name):
 
     return fig
 
-
-if __name__ == "__main__":
-    receiver(sys.argv[1])
-    plt.show()

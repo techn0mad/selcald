@@ -11,7 +11,7 @@ Requires the optional ``audio`` extra: ``pip install 'selcald[audio]'``.
 
 import argparse
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 
 import numpy as np
 import numpy.typing as npt
@@ -63,15 +63,16 @@ def _positive_float(text: str) -> float:
     return value
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Record a short clip from the default audio input to a WAV file.")
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    """Add the ``record`` command's arguments to ``parser``."""
     parser.add_argument("output", nargs="?", default="out.wav",
                         help="WAV file to write (default: %(default)s)")
     parser.add_argument("--seconds", type=_positive_float, default=RECORD_SECONDS,
                         help="recording length (default: %(default)s)")
-    args = parser.parse_args(argv)
 
+
+def run(args: argparse.Namespace) -> int:
+    """Record and write the WAV file; return a process exit status."""
     try:
         data = record(seconds=args.seconds)
     except ModuleNotFoundError as exc:
@@ -83,7 +84,3 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     wavfile.write(args.output, RATE, data)
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
