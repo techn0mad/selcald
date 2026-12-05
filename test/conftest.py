@@ -17,7 +17,7 @@ def sample_wav() -> Path:
 
 @pytest.fixture
 def sample_wav_11k() -> Path:
-    """An 11.025 kHz mono SELCAL recording (no decimation path)."""
+    """An 11.025 kHz mono SELCAL recording, code AB-CD (no decimation in analyze/receiver)."""
     return TEST_DIR / "live" / "abcd1.wav"
 
 

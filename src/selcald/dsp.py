@@ -14,7 +14,7 @@ def tone(freq: float, n_samples: int, rate: float, amp: float = 1.0) -> npt.NDAr
     Args:
         freq: Tone frequency in Hz. 0 gives silence.
         n_samples: Exact number of samples to produce (a whole number).
-        rate: Sample rate in Hz. May be a float, e.g. after decimation.
+        rate: Sample rate in Hz (int or float).
         amp: Peak amplitude.
 
     Returns:

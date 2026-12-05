@@ -8,7 +8,7 @@ from selcald import dsp
 
 @pytest.mark.parametrize("rate", [11025, 11025.0, 9600.0, 44100])
 def test_tone_has_exact_sample_count_for_int_and_float_rates(rate: float) -> None:
-    # Float rates come from `sig_rate / decimate`; np.linspace rejected them.
+    # The old np.linspace-based synthesizers crashed on any float sample count.
     assert len(dsp.tone(312.6, 2000, rate)) == 2000
 
 
