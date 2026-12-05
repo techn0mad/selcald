@@ -5,7 +5,6 @@
 #
 from __future__ import print_function
 import numpy as np
-# import pandas as pd
 from scipy import signal
 import matplotlib.pyplot as plt
 

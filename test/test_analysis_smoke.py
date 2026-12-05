@@ -5,8 +5,10 @@
 import runpy
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pytest
 
 from selcald.analyze import analyze
@@ -63,3 +65,14 @@ def test_analyze_ranks_transmitted_tones_highest(sample_wav_11k: Path,
     assert len(scores) == 16
     top4 = sorted(scores, key=scores.__getitem__, reverse=True)[:4]
     assert set(top4) == set("ABCD")
+
+
+@pytest.mark.parametrize("run", [analyze, receiver, spectrum], ids=["analyze", "receiver", "spectrum"])
+def test_unsupported_sample_rate_is_reported(run: Any, tmp_path: Path,
+                                             capsys: pytest.CaptureFixture[str]) -> None:
+    from scipy.io import wavfile
+
+    wav = tmp_path / "8k.wav"
+    wavfile.write(wav, 8000, np.zeros(8000, dtype=np.int16))
+    assert run(str(wav)) is None
+    assert "Sample rate 8000 not supported." in capsys.readouterr().out

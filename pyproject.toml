@@ -25,13 +25,12 @@ classifiers = [
     "Topic :: Multimedia :: Sound/Audio :: Analysis",
     "Topic :: Scientific/Engineering",
 ]
-# matplotlib and pandas are imported by the current modules; they should
-# shrink to optional extras once the DSP code is consolidated.
+# matplotlib is imported by the current modules; it should become an
+# optional extra once plotting is separated from the analysis code.
 dependencies = [
     "numpy>=2.0",
     "scipy>=1.13",
     "matplotlib>=3.8",
-    "pandas>=2.2",
 ]
 
 [project.optional-dependencies]

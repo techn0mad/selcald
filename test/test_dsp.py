@@ -42,3 +42,132 @@ def test_fractional_sample_count_is_rejected() -> None:
 def test_negative_sample_count_is_rejected() -> None:
     with pytest.raises(ValueError):
         dsp.tone(312.6, -1, 11025)
+
+
+# --- bandpass ---------------------------------------------------------------
+
+def _gain_db(freq: float, rate: int = 11025) -> float:
+    x = dsp.tone(freq, rate * 2, rate)            # 2 s
+    y = dsp.bandpass(x, 270, 1700, rate, order=8)
+    steady = slice(rate, None)                    # skip the filter's start-up transient
+    return 20 * np.log10(np.std(y[steady]) / np.std(x[steady]))
+
+
+@pytest.mark.parametrize("freq", [312.6, 716.1, 1479.1])
+def test_bandpass_passes_selcal_tones(freq: float) -> None:
+    assert abs(_gain_db(freq)) < 0.5
+
+
+@pytest.mark.parametrize("rate", [22050, 44100, 48000])
+def test_bandpass_is_stable_at_full_audio_rates(rate: int) -> None:
+    # An order-8 (b, a) design is marginal at 22.05 kHz and diverges to NaN
+    # at 44.1/48 kHz; only the latter two fail with (b, a).
+    assert abs(_gain_db(716.1, rate)) < 0.5
+    assert _gain_db(3500.0, rate) < -20
+
+
+@pytest.mark.parametrize("freq", [60.0, 150.0, 2500.0, 3500.0])
+def test_bandpass_rejects_out_of_band(freq: float) -> None:
+    assert _gain_db(freq) < -20
+
+
+def test_bandpass_preserves_length() -> None:
+    x = np.random.default_rng(0).standard_normal(1234)
+    assert dsp.bandpass(x, 270, 1700, 11025).shape == x.shape
+
+
+# --- decimate ---------------------------------------------------------------
+
+TABLE = {44100: 4, 22050: 2, 11025: 1}
+
+
+def test_decimate_applies_factor_and_returns_int_rate() -> None:
+    x = dsp.tone(500.0, 44100, 44100)
+    y, rate = dsp.decimate(x, 44100, TABLE)
+    assert rate == 11025 and type(rate) is int
+    assert len(y) == 11025
+
+
+def test_decimate_factor_one_is_passthrough() -> None:
+    x = np.arange(10.0)
+    y, rate = dsp.decimate(x, 11025, TABLE)
+    assert rate == 11025
+    np.testing.assert_array_equal(y, x)
+
+
+def test_decimate_preserves_in_band_tone() -> None:
+    x = dsp.tone(716.1, 44100, 44100)
+    y, rate = dsp.decimate(x, 44100, TABLE)
+    spectrum = np.abs(np.fft.rfft(y))
+    assert np.argmax(spectrum) * rate / len(y) == pytest.approx(716.1, abs=1.0)
+
+
+def test_decimate_rejects_unsupported_rate() -> None:
+    with pytest.raises(dsp.UnsupportedSampleRate, match="8000"):
+        dsp.decimate(np.zeros(10), 8000, TABLE)
+    assert issubclass(dsp.UnsupportedSampleRate, ValueError)
+
+
+def _tables() -> list[tuple[str, int, int]]:
+    from selcald import spectrum
+
+    return [(name, rate, factor)
+            for name, table in [("correlator", dsp.CORRELATOR_DECIMATION),
+                                ("spectrum", spectrum.DECIMATION)]
+            for rate, factor in sorted(table.items())]
+
+
+@pytest.mark.parametrize("name, rate, factor", _tables())
+def test_decimation_tables_divide_exactly(name: str, rate: int, factor: int) -> None:
+    assert rate % factor == 0
+
+
+# --- pink noise ---------------------------------------------------------------
+
+def _reference_voss(rng: np.random.Generator, nrows: int, ncols: int) -> np.ndarray:
+    """Straightforward loop version of the Voss-McCartney algorithm."""
+    array = np.full((nrows, ncols), np.nan)
+    array[0, :] = rng.random(ncols)
+    array[:, 0] = rng.random(nrows)
+    cols = rng.geometric(0.5, nrows)
+    cols[cols >= ncols] = 0
+    rows = rng.integers(nrows, size=nrows)
+    array[rows, cols] = rng.random(nrows)
+    for r in range(1, nrows):                 # forward-fill each column
+        for c in range(ncols):
+            if np.isnan(array[r, c]):
+                array[r, c] = array[r - 1, c]
+    return array.sum(axis=1) - ncols / 2
+
+
+def test_pink_noise_matches_reference_algorithm() -> None:
+    got = dsp.pink_noise(500, ncols=16, rng=np.random.default_rng(42))
+    want = _reference_voss(np.random.default_rng(42), 500, 16)
+    np.testing.assert_allclose(got, want)
+
+
+def test_pink_noise_shape_and_finite() -> None:
+    x = dsp.pink_noise(10_000)
+    assert x.shape == (10_000,)
+    assert np.isfinite(x).all()
+
+
+def test_pink_noise_is_roughly_zero_mean() -> None:
+    x = dsp.pink_noise(100_000, rng=np.random.default_rng(1))
+    assert abs(x.mean()) < 0.5   # sum of 16 U(0,1) sources minus 8
+
+
+def test_pink_noise_spectrum_falls_about_10db_per_decade() -> None:
+    from scipy import signal as sps
+
+    x = dsp.pink_noise(2**18, rng=np.random.default_rng(2))
+    f, psd = sps.welch(x, fs=1.0, nperseg=4096)
+    band = (f > 1e-3) & (f < 1e-1)
+    slope = np.polyfit(np.log10(f[band]), np.log10(psd[band]), 1)[0]
+    assert -1.3 < slope < -0.7   # 1/f noise has slope -1
+
+
+@pytest.mark.parametrize("nrows, ncols", [(0, 16), (-1, 16), (10, 0)])
+def test_pink_noise_rejects_empty_shape(nrows: int, ncols: int) -> None:
+    with pytest.raises(ValueError):
+        dsp.pink_noise(nrows, ncols)

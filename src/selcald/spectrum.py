@@ -5,30 +5,23 @@
 #
 from __future__ import print_function
 import sys
+from collections.abc import Mapping
 import numpy as np
-# import pandas as pd
 from scipy import signal
 import matplotlib.pyplot as plt
 from scipy.io.wavfile import read
-from scipy.signal import butter, lfilter
 
+from selcald import dsp
 from selcald.tones import Tone
 
-
-# Shamelessly lifted from
-# https://scipy.github.io/old-wiki/pages/Cookbook/ButterworthBandpass
-def butter_bandpass(lowcut, highcut, fs, order=5):
-    nyq = 0.5 * fs
-    low = lowcut / nyq
-    high = highcut / nyq
-    b, a = butter(order, [low, high], btype='band')
-    return b, a
-
-
-def butter_bandpass_filter(data, lowcut, highcut, fs, order=5):
-    b, a = butter_bandpass(lowcut, highcut, fs, order=order)
-    y = lfilter(b, a, data)
-    return y
+# input rate -> decimation factor, giving ~3.7 kHz (4.8 kHz for 48 kHz input),
+# just above the 1700 Hz band-pass edge.
+DECIMATION: Mapping[int, int] = {
+    44100: 12,  # -> 3675 Hz, Fmax 1837.5 Hz
+    48000: 10,  # -> 4800 Hz, Fmax 2400 Hz
+    22050: 6,   # -> 3675 Hz
+    11025: 3,   # -> 3675 Hz
+}
 
 
 # wav file spectrum
@@ -41,24 +34,14 @@ def spectrum(file_name):
 
     print('file: ', file_name, ' rate: ', sig_rate, ' len: ', len(sig_noise))
 
-    if sig_rate == 44100:
-        decimate = 12  # rate = 3675, Fmax = 1837.5 Hz
-    elif sig_rate == 48000:
-        decimate = 10  # rate = 4800, Fmax = 2400 Hz
-    elif sig_rate == 22050:
-        decimate = 6  # rate = 3675, Fmax = 1837.5 Hz
-    elif sig_rate == 11025:
-        decimate = 3  # rate = 3675, Fmax = 1837.5 Hz
-    else:
-        print('Sample rate {} not supported.'.format(sig_rate))
+    try:
+        sig_noise, sig_rate = dsp.decimate(sig_noise, sig_rate, DECIMATION)
+    except dsp.UnsupportedSampleRate as exc:
+        print(exc)
         return
-
-    if decimate > 1:
-        sig_noise = signal.decimate(sig_noise, decimate)
-        sig_rate = sig_rate // decimate
     print('length after decimation: ', len(sig_noise))
 
-    sig_noise = butter_bandpass_filter(sig_noise, 270, 1700, sig_rate, order=8)
+    sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
     sig_f, welch_spec = signal.welch(sig_noise, sig_rate, nperseg=2048,
                                      nfft=65536, scaling='spectrum')
