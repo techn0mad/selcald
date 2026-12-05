@@ -14,6 +14,8 @@ from math import log10
 from matplotlib import pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 
+from selcald import dsp
+
 FRAME_TIME = 0.1  # Frame time in seconds
 
 TONES = [312.6,
@@ -51,6 +53,7 @@ ALPHABET = ['Alpha',
             'Sierra']
 
 FILTER_LEN = 1000  # Samples
+AMPLITUDE = 32767.0  # Template peak (full-scale int16)
 
 
 # Shamelessly lifted from
@@ -67,17 +70,6 @@ def butter_bandpass_filter(data, lowcut, highcut, fs, order=5):
     b, a = butter_bandpass(lowcut, highcut, fs, order=order)
     y = lfilter(b, a, data)
     return y
-
-
-# tone synthesis
-def note(freq, cycles, amp=32767.0, rate=44100):
-    len = cycles * (1.0/rate)
-    t = np.linspace(0, len, len * rate)
-    if freq == 0:
-        data = np.zeros(int(len * rate))
-    else:
-        data = np.sin(2 * np.pi * freq * t) * amp
-    return data.astype(int)
 
 
 # analyze wav file by chunks
@@ -118,7 +110,8 @@ def receiver(file_name):
 
     template = []
     for tone in range(0, len(TONES)):
-        template.append(note(TONES[tone], frame_len, rate=sig_rate))
+        template.append(dsp.tone(TONES[tone], frame_len, sig_rate,
+                                  amp=AMPLITUDE))
 
     # See http://stackoverflow.com/questions/23507217/
     #         python-plotting-2d-data-on-to-3d-axes

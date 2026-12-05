@@ -10,6 +10,8 @@ from scipy import signal
 import matplotlib.pyplot as plt
 from scipy.io.wavfile import write
 
+from selcald import dsp
+
 RATE = 44100
 Alpha = 312.6
 
@@ -42,14 +44,9 @@ def voss(nrows, ncols=16):
     return (total.values - (ncols/2))
 
 
-# tone synthesis
-def note(freq, len, amp=1, rate=RATE):
-    t = np.linspace(0, len, len * rate)
-    if freq == 0:
-        data = np.zeros(int(len * rate))
-    else:
-        data = np.sin(2*np.pi*freq*t)*amp
-    return data
+# tone synthesis: `seconds` long
+def note(freq, seconds, amp=1, rate=RATE):
+    return dsp.tone(freq, round(seconds * rate), rate, amp)
 
 
 sig = note(Alpha, 0.10)
