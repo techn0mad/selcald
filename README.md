@@ -416,9 +416,9 @@ Butterworth band-pass of 270–1700 Hz, and cross-correlate the result with a si
 template for each of the 16 tones: 2000 samples (125–250 ms, depending on the
 rate) over the whole file for `analyze`, one 100 ms frame at a time for
 `receiver`. A tone with no correlation at all (digital silence) scores `-inf`.
-`spectrum` decimates to about 3.7–4.8 kHz, applies the same band-pass and plots
-a Welch power spectrum. The shared pieces live in `selcald.dsp` and
-`selcald.tones`.
+`spectrum` decimates to 4.4–11 kHz (keeping the whole band inside the anti-alias
+filter), applies the same band-pass and plots a Welch power spectrum. The shared
+pieces live in `selcald.dsp` and `selcald.tones`.
 
 #### Pseudocode for a live decoder (not yet implemented)
 

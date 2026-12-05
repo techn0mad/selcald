@@ -46,6 +46,6 @@ def test_spectrum_rate_is_int_after_decimation(
     sample_wav: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     rates = _spy(monkeypatch, signal, "welch", lambda x, fs, **kw: fs)
-    spectrum.spectrum(str(sample_wav))  # 44100 Hz -> decimate by 12
+    spectrum.spectrum(str(sample_wav))  # 44100 Hz -> decimate by 10
     plt.close("all")
-    assert rates == [3675] and type(rates[0]) is int
+    assert rates == [4410] and type(rates[0]) is int

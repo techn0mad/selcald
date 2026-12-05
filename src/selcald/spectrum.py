@@ -11,17 +11,23 @@ from scipy import signal
 from selcald import dsp
 from selcald.tones import Tone
 
-# input rate -> decimation factor, giving ~3.7 kHz (4.8 kHz for 48 kHz input),
-# just above the 1700 Hz band-pass edge.
+# input rate -> decimation factor. scipy.signal.decimate's anti-alias filter
+# passes up to 0.8 x the new Nyquist frequency, so the decimated rate must be
+# at least 1700 / 0.4 = 4250 Hz to keep the whole 270-1700 Hz band (including
+# SELCAL 32's top tone 9 at 1557.8 Hz) undistorted. Factors divide each rate
+# exactly; 11025 Hz (odd) and 8000 Hz are used as is.
 DECIMATION: Mapping[int, int] = {
-    44100: 12,  # -> 3675 Hz, Fmax 1837.5 Hz
-    48000: 10,  # -> 4800 Hz, Fmax 2400 Hz
-    22050: 6,  # -> 3675 Hz
-    16000: 4,  # -> 4000 Hz, Fmax 2000 Hz
-    12000: 3,  # -> 4000 Hz
-    11025: 3,  # -> 3675 Hz
-    8000: 2,  # -> 4000 Hz
+    44100: 10,  # -> 4410 Hz, passband to 1764 Hz
+    48000: 10,  # -> 4800 Hz, passband to 1920 Hz
+    22050: 5,  # -> 4410 Hz
+    16000: 2,  # -> 8000 Hz
+    12000: 2,  # -> 6000 Hz
+    11025: 1,  # unchanged
+    8000: 1,  # unchanged
 }
+
+# Welch segment length: 2048 samples at the old 3675 Hz rate, ~1.8 Hz bins.
+WELCH_SEGMENT_SECONDS = 2048 / 3675
 
 
 # wav file spectrum
@@ -42,9 +48,9 @@ def spectrum(file_name: str) -> Figure:
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
-    # Short recordings: use the whole signal as one segment (what SciPy would
-    # fall back to anyway, minus its warning).
-    nperseg = min(2048, len(sig_noise))
+    # Fixed-duration segments, so bin width and the per-bin noise floor don't
+    # depend on the input rate; short recordings use the whole signal.
+    nperseg = min(round(WELCH_SEGMENT_SECONDS * sig_rate), len(sig_noise))
     sig_f, welch_spec = signal.welch(
         sig_noise, sig_rate, nperseg=nperseg, nfft=65536, scaling="spectrum"
     )
