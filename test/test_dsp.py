@@ -66,3 +66,49 @@ def test_bandpass_rejects_out_of_band(freq: float) -> None:
 def test_bandpass_preserves_length() -> None:
     x = np.random.default_rng(0).standard_normal(1234)
     assert dsp.bandpass(x, 270, 1700, 11025).shape == x.shape
+
+
+# --- decimate ---------------------------------------------------------------
+
+TABLE = {44100: 4, 22050: 2, 11025: 1}
+
+
+def test_decimate_applies_factor_and_returns_int_rate() -> None:
+    x = dsp.tone(500.0, 44100, 44100)
+    y, rate = dsp.decimate(x, 44100, TABLE)
+    assert rate == 11025 and type(rate) is int
+    assert len(y) == 11025
+
+
+def test_decimate_factor_one_is_passthrough() -> None:
+    x = np.arange(10.0)
+    y, rate = dsp.decimate(x, 11025, TABLE)
+    assert rate == 11025
+    np.testing.assert_array_equal(y, x)
+
+
+def test_decimate_preserves_in_band_tone() -> None:
+    x = dsp.tone(716.1, 44100, 44100)
+    y, rate = dsp.decimate(x, 44100, TABLE)
+    spectrum = np.abs(np.fft.rfft(y))
+    assert np.argmax(spectrum) * rate / len(y) == pytest.approx(716.1, abs=1.0)
+
+
+def test_decimate_rejects_unsupported_rate() -> None:
+    with pytest.raises(dsp.UnsupportedSampleRate, match="8000"):
+        dsp.decimate(np.zeros(10), 8000, TABLE)
+    assert issubclass(dsp.UnsupportedSampleRate, ValueError)
+
+
+def _tables() -> list[tuple[str, int, int]]:
+    from selcald import spectrum
+
+    return [(name, rate, factor)
+            for name, table in [("correlator", dsp.CORRELATOR_DECIMATION),
+                                ("spectrum", spectrum.DECIMATION)]
+            for rate, factor in sorted(table.items())]
+
+
+@pytest.mark.parametrize("name, rate, factor", _tables())
+def test_decimation_tables_divide_exactly(name: str, rate: int, factor: int) -> None:
+    assert rate % factor == 0
