@@ -8,22 +8,25 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from selcald import dsp
-from selcald.tones import Tone
+from selcald.tones import DEFAULT_ALPHABET, Tone
 
 FRAME_TIME = dsp.FRAME_SECONDS  # Frame time in seconds
-
-TONES = [tone.frequency for tone in Tone]
 
 FILTER_LEN = 1000  # Samples
 AMPLITUDE = 32767.0  # Template peak (full-scale int16)
 
 
 # analyze wav file by chunks
-def receiver(file_name: str) -> Figure:
+def receiver(file_name: str, alphabet: tuple[Tone, ...] = DEFAULT_ALPHABET) -> Figure:
     """Correlate a recording against each SELCAL tone frame by frame.
 
     Prints a table of per-frame log10 correlation scores, bracketing the
     two strongest tones in each frame, and returns a 3-D surface figure.
+
+    Args:
+        file_name: Mono WAV recording.
+        alphabet: The tones to look for (default: the original 16; pass
+            selcald.tones.SELCAL32 for SELCAL 32).
 
     Raises:
         OSError: if the file can't be opened.
@@ -42,19 +45,16 @@ def receiver(file_name: str) -> Figure:
 
     sig_noise = dsp.bandpass(sig_noise, 270, 1700, sig_rate, order=8)
 
-    template = []
-    for tone in range(0, len(TONES)):
-        template.append(dsp.tone(TONES[tone], frame_len, sig_rate, amp=AMPLITUDE))
+    template = [dsp.tone(t.frequency, frame_len, sig_rate, amp=AMPLITUDE) for t in alphabet]
 
     # See http://stackoverflow.com/questions/23507217/
     #         python-plotting-2d-data-on-to-3d-axes
     fig = plt.figure()
     ax = fig.add_subplot(111, projection="3d")
 
-    y = np.arange(len(TONES))
-    print(" Index     A      B      C      D      E      F      G", end="")
-    print("      H      J      K      L      M      P      Q      R", end="")
-    print("      S     Avg")
+    y = np.arange(len(alphabet))
+    first, *rest = (t.designator for t in alphabet)
+    print(" Index" + f"{first:>6}" + "".join(f"{d:>7}" for d in rest) + "     Avg")
 
     x = range(0, frames)
     X, Y = np.meshgrid(y, x)
@@ -64,9 +64,9 @@ def receiver(file_name: str) -> Figure:
         beg = frame * frame_len
         end = (frame + 1) * frame_len
 
-        corr = np.zeros(len(TONES))
+        corr = np.zeros(len(alphabet))
 
-        for tone in range(0, len(TONES)):
+        for tone in range(0, len(alphabet)):
             corr[tone] = dsp.log_correlation(sig_noise[beg:end], template[tone])
             Z[frame, tone] = corr[tone]
 
@@ -76,7 +76,7 @@ def receiver(file_name: str) -> Figure:
 
         print(f"{frame:6d}: ", end="")
         avg = np.mean(corr)
-        for tone in range(0, len(TONES)):
+        for tone in range(0, len(alphabet)):
             if tone in strongest:
                 print(f"[{corr[tone]:2.2f}]", end="")
             else:

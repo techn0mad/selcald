@@ -13,9 +13,11 @@ Tools for detecting and analysing [SELCAL](https://en.wikipedia.org/wiki/SELCAL)
 (0 = A … 15 = S) in each 100 ms frame. The ridges are the two tone pairs of
 the code, one after the other.*
 
-`selcald` cross-correlates a recording against each of the 16 SELCAL tones
-(matched filtering) and scores how strongly each tone is present, over the
-whole file (`analyze`) or per 100 ms frame (`receiver`). Today it
+`selcald` cross-correlates a recording against each SELCAL tone (matched
+filtering) and scores how strongly each tone is present, over the whole file
+(`analyze`) or per 100 ms frame (`receiver`). It knows both the original 16
+tones and the 32 of SELCAL 32 (ICAO Annex 10 Amendment 91, applicable since
+3 November 2022; see [Choosing the alphabet](#choosing-the-alphabet)). Today it
 works offline on WAV files; the long-term goal is a lightweight Linux/BSD
 daemon that monitors live audio and emits a timestamp and the SELCAL code
 whenever a call is received.
@@ -60,10 +62,10 @@ Tested on Linux and macOS (see CI); Windows is untested.
 ## Usage
 
 ```text
-selcald analyze  FILE.wav [--save IMAGE | --no-plot]   correlate against each tone over the whole file
-selcald receiver FILE.wav [--save IMAGE | --no-plot]   correlate frame by frame (100 ms frames)
-selcald spectrum FILE.wav [--save IMAGE | --no-plot]   power spectrum with the tones marked
-selcald binsize  [--rate HZ]...                        DFT block sizes that best fit the tones
+selcald analyze  FILE.wav [--alphabet {16,32}] [--save IMAGE | --no-plot]   correlate against each tone over the whole file
+selcald receiver FILE.wav [--alphabet {16,32}] [--save IMAGE | --no-plot]   correlate frame by frame (100 ms frames)
+selcald spectrum FILE.wav [--alphabet {16,32}] [--save IMAGE | --no-plot]   power spectrum with the tones marked
+selcald binsize  [--rate HZ]... [--alphabet {16,32}]                       DFT block sizes that best fit the tones
 selcald record   [OUT.wav] [--seconds N]               record 16 kHz mono audio (default 2.5 s to out.wav)
 ```
 
@@ -73,6 +75,27 @@ Input must be a mono WAV file of at least 0.1 s, sampled at 8000, 11025, 12000,
 `--no-plot` prints results only. For `binsize`, repeat `--rate` for several
 rates (default: 44100 32000 22050 16000 11025 8000 4000). Run
 `selcald COMMAND --help` for details.
+
+### Choosing the alphabet
+
+By default the tools look for the original 16 tones (A–S). `--alphabet 32`
+adds the 16 tones of SELCAL 32 (T–Z and 1–9), which interleave with the
+original ones (T–8 each halfway between two of them, 9 above S), so
+neighbouring tones are only about 5.3 % apart instead of 10.9 % (as little as
+16.6 Hz, between A and T).
+
+That makes SELCAL 32 much less tolerant of frequency error. In tests with a
+synthetic call whose tones were all shifted by the same amount, as SSB
+mistuning does, `analyze` decoded it reliably with 32 tones only within about
+±4 Hz (beyond that the result is erratic: at 11 kHz it failed at ±5 and ±6 Hz
+but succeeded again at +7 Hz). With 16 tones it decoded the call at least
+±10 Hz off at every sample rate tested, and ±30 Hz off at 11 and 44 kHz. Use
+`--alphabet 32` for audio that is accurately tuned (for example demodulated as
+AM, or SSB tuned to within a few hertz), or when a call may use the SELCAL 32
+tones; otherwise keep the default. On the recordings in `test/live/` (which predate SELCAL 32 and
+include some with 20–30 Hz of tuning error), the 32-tone alphabet identified
+the four tones correctly in 65 of 85 named recordings, against 67 with 16
+tones.
 
 Sample recordings are in [`test/live/`](test/live/README.md). They aren't
 installed with the package; clone the repository, or download one:
@@ -129,8 +152,9 @@ exit with status 2. Digitally silent input is not an error: every tone scores
 
 The same functionality is available from Python, e.g.
 `selcald.analyze.analyze(path)` returns a matplotlib `Figure`, and
-`selcald.tones.Tone` is the tone table (`Tone.lookup("Juliett")`,
-`Tone.nearest(714.7)`).
+`selcald.tones` has the tone table and alphabets (`Tone.lookup("Juliett")`,
+`Tone.nearest(714.7)`, `SELCAL16`, `SELCAL32`; pass `alphabet=SELCAL32` to the
+tools), and `selcald.codes.SelcalCode.parse("AB-CD")` validates a code.
 
 ## Development
 
@@ -178,8 +202,12 @@ procedures, assure that the message is intended for them.
 
 ### SELCAL specification
 
-The official specification for the selcal system is found in
-"ARINC Characteristic 714-6-1990", published on August 15, 1990 (reference 2). The key
+The original specification for the selcal system is found in
+"ARINC Characteristic 714-6-1990", published on August 15, 1990 (reference 2).
+SELCAL 32 is specified in ARINC Characteristic 714A (2015; reference 10) and in
+ICAO Annex 10, Volume III, Part II, §3 as amended by Amendment 91 (adopted
+6 November 2020, applicable from 3 November 2022; reference 7), which made the
+characteristics below mandatory ("shall") and added the 16 new tones. The key
 attributes of selcal codes are as follows:
 
 #### General
@@ -235,7 +263,7 @@ of 90% and in no case less than 60%.
 #### Transmitted Tones
 
 Tone codes are made up of various combinations of the following tones and
-are designated by letter as indicated:
+are designated by letter as indicated. The original 16 tones:
 
 Note: The tones are spaced by 10^(0.045)-1 (approximately 10.9%)
 
@@ -257,6 +285,30 @@ Note: The tones are spaced by 10^(0.045)-1 (approximately 10.9%)
 | Q           | 1,202.30               | 1,200.50 | 1,204.10 | 3.61  |
 | R           | 1,333.50               | 1,331.50 | 1,335.50 | 4.00  |
 | S           | 1,479.10               | 1,476.88 | 1,481.32 | 4.44  |
+
+SELCAL 32 adds 16 tones, designated by letter or number (Annex 10 Table 3-1):
+T to 8 each lie halfway on a log scale between two original tones and 9 lies
+half a step above S, so all 32 are spaced by 10^(0.0225)-1 (approximately
+5.3%):
+
+| Designation | Nominal Frequency (Hz) | Minimum  | Maximum  | Width |
+| ----------- | ---------------------- | -------- | -------- | ----- |
+| T           | 329.20                 | 328.71   | 329.69   | 0.99  |
+| U           | 365.20                 | 364.65   | 365.75   | 1.10  |
+| V           | 405.00                 | 404.39   | 405.61   | 1.21  |
+| W           | 449.30                 | 448.63   | 449.97   | 1.35  |
+| X           | 498.30                 | 497.55   | 499.05   | 1.49  |
+| Y           | 552.70                 | 551.87   | 553.53   | 1.66  |
+| Z           | 613.10                 | 612.18   | 614.02   | 1.84  |
+| 1           | 680.00                 | 678.98   | 681.02   | 2.04  |
+| 2           | 754.20                 | 753.07   | 755.33   | 2.26  |
+| 3           | 836.60                 | 835.35   | 837.85   | 2.51  |
+| 4           | 927.90                 | 926.51   | 929.29   | 2.78  |
+| 5           | 1,029.20               | 1,027.66 | 1,030.74 | 3.09  |
+| 6           | 1,141.60               | 1,139.89 | 1,143.31 | 3.42  |
+| 7           | 1,266.20               | 1,264.30 | 1,268.10 | 3.80  |
+| 8           | 1,404.40               | 1,402.29 | 1,406.51 | 4.21  |
+| 9           | 1,557.80               | 1,555.46 | 1,560.14 | 4.67  |
 
 #### Received Tones
 
@@ -283,6 +335,11 @@ window's high edge and the next tone's low edge.
 | R           | 1,333.50          | 1,306.83   | 1,360.17 | 53.34 | 89.35 |
 | S           | 1,479.10          | 1,449.52   | 1,508.68 | 59.16 | --    |
 
+With all 32 tones the ±2 % windows still don't overlap, but the guard between
+neighbouring windows shrinks to 3.8–18.0 Hz (see the table below), and a
+matched filter's response is wider than that, so frequency error matters
+much more (see [Choosing the alphabet](#choosing-the-alphabet)).
+
 #### Table of Tone Frequencies and Derivation of the Frequencies
 
 fN = 10^((N-1) x 0.045 + 2). For the first tone, N=12, second N=13, etc.
@@ -306,6 +363,61 @@ fN = 10^((N-1) x 0.045 + 2). For the first tone, N=12, second N=13, etc.
 | R           | 3.125         | 1333.5         |
 | S           | 3.170         | 1479.1         |
 
+For SELCAL 32, the same formula with half the step, fN = 10^((N-1) x 0.0225 + 2),
+gives all 32 tones, starting with N=23 for A. In frequency order, with the
+±2 % receiver windows:
+
+| N  | Designation | Log Frequency | Frequency (Hz) | Low (−2 %) | High (+2 %) | Guard |
+| -- | ----------- | ------------- | -------------- | ---------- | ----------- | ----- |
+| 23 | A           | 2.4950        | 312.6          | 306.35     | 318.85      | 3.76  |
+| 24 | T           | 2.5175        | 329.2          | 322.62     | 335.78      | 3.98  |
+| 25 | B           | 2.5400        | 346.7          | 339.77     | 353.63      | 4.26  |
+| 26 | U           | 2.5625        | 365.2          | 357.90     | 372.50      | 4.40  |
+| 27 | C           | 2.5850        | 384.6          | 376.91     | 392.29      | 4.61  |
+| 28 | V           | 2.6075        | 405.0          | 396.90     | 413.10      | 4.97  |
+| 29 | D           | 2.6300        | 426.6          | 418.07     | 435.13      | 5.18  |
+| 30 | W           | 2.6525        | 449.3          | 440.31     | 458.29      | 5.45  |
+| 31 | E           | 2.6750        | 473.2          | 463.74     | 482.66      | 5.67  |
+| 32 | X           | 2.6975        | 498.3          | 488.33     | 508.27      | 6.04  |
+| 33 | F           | 2.7200        | 524.8          | 514.30     | 535.30      | 6.35  |
+| 34 | Y           | 2.7425        | 552.7          | 541.65     | 563.75      | 6.70  |
+| 35 | G           | 2.7650        | 582.1          | 570.46     | 593.74      | 7.10  |
+| 36 | Z           | 2.7875        | 613.1          | 600.84     | 625.36      | 7.42  |
+| 37 | H           | 2.8100        | 645.7          | 632.79     | 658.61      | 7.79  |
+| 38 | 1           | 2.8325        | 680.0          | 666.40     | 693.60      | 8.18  |
+| 39 | J           | 2.8550        | 716.1          | 701.78     | 730.42      | 8.69  |
+| 40 | 2           | 2.8775        | 754.2          | 739.12     | 769.28      | 9.13  |
+| 41 | K           | 2.9000        | 794.3          | 778.41     | 810.19      | 9.68  |
+| 42 | 3           | 2.9225        | 836.6          | 819.87     | 853.33      | 10.05 |
+| 43 | L           | 2.9450        | 881.0          | 863.38     | 898.62      | 10.72 |
+| 44 | 4           | 2.9675        | 927.9          | 909.34     | 946.46      | 11.20 |
+| 45 | M           | 2.9900        | 977.2          | 957.66     | 996.74      | 11.87 |
+| 46 | 5           | 3.0125        | 1029.2         | 1,008.62   | 1,049.78    | 12.44 |
+| 47 | P           | 3.0350        | 1083.9         | 1,062.22   | 1,105.58    | 13.19 |
+| 48 | 6           | 3.0575        | 1141.6         | 1,118.77   | 1,164.43    | 13.82 |
+| 49 | Q           | 3.0800        | 1202.3         | 1,178.25   | 1,226.35    | 14.53 |
+| 50 | 7           | 3.1025        | 1266.2         | 1,240.88   | 1,291.52    | 15.31 |
+| 51 | R           | 3.1250        | 1333.5         | 1,306.83   | 1,360.17    | 16.14 |
+| 52 | 8           | 3.1475        | 1404.4         | 1,376.31   | 1,432.49    | 17.03 |
+| 53 | S           | 3.1700        | 1479.1         | 1,449.52   | 1,508.68    | 17.96 |
+| 54 | 9           | 3.1925        | 1557.8         | 1,526.64   | 1,588.96    | --    |
+
+#### Code Rules
+
+A code is two pairs of designators, sent as two pulses (e.g. AC-BD). As given
+by ICAO SAM/IG/23-WP/12 (reference 8): no designator may repeat, and within
+each pair the lowest designator is written first ("'A' must be before 'F' or
+'D' must be before '3' or '5' must be before '8'"); the two pairs are not
+ordered relative to each other. That gives C(16,2) × C(14,2) = 10,920 codes
+from the original 16 tones and C(32,2) × C(30,2) = 215,760 from all 32.
+
+**Assumption:** for a pair that mixes an original and a SELCAL 32 tone,
+`selcald.codes` takes "lowest" to mean designator order (A–S, then T–Z, then
+1–9, the order of Annex 10 Table 3-1), so `BT` is valid and `TB` is not,
+although T (329.2 Hz) is lower in frequency than B (346.7 Hz). The examples
+above fit this but don't decide it, and neither Annex 10 nor ASRI's SELCAL
+User's Guide (reference 9) states the rule; ARINC 714A may.
+
 ### Challenges for SSB Receivers
 
 It is important to note that "real" selcal receivers use AM demodulators to
@@ -325,7 +437,7 @@ frequencies of the individual tones and to instead verify that:
 2. The difference in frequency between the two tones matches a pair of known
    tones in the alphabet
 
-#### Table of Tone Frequency Differences
+#### Table of Tone Frequency Differences (original 16 tones)
 
 | Tone      | Frequency | A      | B      | C      | D      | E      | F      | G      | H      | J      | K      | L      | M      | P      | Q      | R      | S      |
 | --------- | --------- | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ |
@@ -413,7 +525,7 @@ as are fixed point DSP implementations versus floating point implementations.
 `analyze` and `receiver` decimate the input to about 11 kHz (9.6 kHz for 48 kHz
 input; 8, 12 and 16 kHz input is used as is), apply an 8th-order (16-pole)
 Butterworth band-pass of 270–1700 Hz, and cross-correlate the result with a sine
-template for each of the 16 tones: 2000 samples (125–250 ms, depending on the
+template for each tone of the chosen alphabet: 2000 samples (125–250 ms, depending on the
 rate) over the whole file for `analyze`, one 100 ms frame at a time for
 `receiver`. A tone with no correlation at all (digital silence) scores `-inf`.
 `spectrum` decimates to 4.4–11 kHz (keeping the whole band inside the anti-alias
@@ -470,3 +582,19 @@ pieces live in `selcald.dsp` and `selcald.tones`.
    [doi:10.1002/2013RS005264](https://doi.org/10.1002/2013RS005264).
 5. [Cross-correlation](https://en.wikipedia.org/wiki/Cross-correlation) (Wikipedia).
 6. [Matched filter](https://en.wikipedia.org/wiki/Matched_filter) (Wikipedia).
+7. ICAO Annex 10, *Aeronautical Telecommunications*, Volume III, Part II, §3
+   (SELCAL), as amended by Amendment 91 (adopted 6 November 2020, effective
+   22 March 2021, applicable 3 November 2022). The amendment text, including
+   Table 3-1, is reproduced in ICAO APAC CNS SG/28 WP/21 (2024):
+   <https://www.icao.int/sites/default/files/APAC/Meetings/2024/2024%20CNS%20SG-28/3-Working%20Papers/WP21_ICAO-AI-5-Amendment-91-to-Annex-10-Volume-III-on-Selective-Calling-Codes.pdf>
+8. ICAO SAM/IG/23-WP/12, *Expansion of the SELCAL code (SELCAL 32)*, 2019,
+   with ASRI's DCIWG/2-WP/15 as its appendix:
+   <https://www.icao.int/sites/default/files/sp-files/SAM/Documents/2019-06901-SAMIG23/SAMIG23_WP12%20SELCAL.pdf>
+   (Spanish version, NE/12:
+   <https://www.icao.int/sites/default/files/sp-files/SAM/Documents/2019-06901-SAMIG23/SAMIG23_NE12%20SELCAL.pdf>).
+9. Aviation Spectrum Resources, Inc., *SELCAL Users Guide*, Rev E, 10 September 2024:
+   <https://asri.aero/wp-content/uploads/2021/11/20240910-ASRI-SELCAL-Users-Guide.pdf>;
+   see also <https://asri.aero/selcal/selcal-32/>.
+10. ARINC Characteristic 714A, *Mark 4 Airborne Selective Calling (SELCAL)*, 2015
+    (published by SAE ITC; not freely available):
+    <https://aviation-ia.sae-itc.com/standards/arinc714a-714a-mark-4-airborne-selective-calling-selcal>
