@@ -1,19 +1,162 @@
-selcald
-=======
+# selcald
 
-Selcal decoder daemon
----------------------
+[![CI](https://github.com/techn0mad/selcald/actions/workflows/ci.yml/badge.svg)](https://github.com/techn0mad/selcald/actions/workflows/ci.yml)
+[![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
+![Python 3.11–3.14](https://img.shields.io/badge/python-3.11%E2%80%933.14-blue.svg)
 
-![Cross-correlation Waterfall](doc/fsek.png "Cross-correlation waterfall diagram for SELCAL FSEK")
+Tools for detecting and analysing [SELCAL](https://en.wikipedia.org/wiki/SELCAL)
+(selective calling) tones in HF aviation radio recordings.
 
-A Linux/BSD daemon that monitors an audio stream and looks for selcal
-(Selective Calling; see <https://en.wikipedia.org/wiki/SELCAL>) calls and
-emits a timestamp, followed by the selcal code received. The daemon is
-intended to be as simple and lightweight as possible, and should rely
-on existing frameworks such as fftw where possible.
+![Receiver plot for SELCAL FSEK](doc/fsek.png "selcald receiver plot for fsek.wav")
 
-[Selective Calling (SELCAL)][1]
---------------------------
+*`selcald receiver` plot for `fsek.wav`: log correlation for each tone
+(0 = A … 15 = S) in each 100 ms frame. The ridges are the two tone pairs of
+the code, one after the other.*
+
+`selcald` cross-correlates a recording against each of the 16 SELCAL tones
+(matched filtering) and scores how strongly each tone is present, over the
+whole file (`analyze`) or per 100 ms frame (`receiver`). Today it
+works offline on WAV files; the long-term goal is a lightweight Linux/BSD
+daemon that monitors live audio and emits a timestamp and the SELCAL code
+whenever a call is received.
+
+> **Status:** pre-alpha. The analysis tools print per-tone correlation scores
+> and plots that you read to identify a code; automatic decoding into a
+> four-letter code is not implemented yet.
+
+## Installation
+
+Requires Python 3.11 or newer. selcald isn't on PyPI yet; install it from
+GitHub, for example as a standalone command with [uv](https://docs.astral.sh/uv/):
+
+```sh
+uv tool install git+https://github.com/techn0mad/selcald
+```
+
+or into an existing environment with pip:
+
+```sh
+pip install git+https://github.com/techn0mad/selcald
+```
+
+`selcald record` (live capture) needs the optional `audio` extra. Its PyAudio
+dependency is compiled during installation, so you also need a C compiler and
+the PortAudio library (`brew install portaudio` on macOS;
+`apt install portaudio19-dev python3-dev` on Debian/Ubuntu):
+
+```sh
+uv tool install "selcald[audio] @ git+https://github.com/techn0mad/selcald"
+# or: pip install "selcald[audio] @ git+https://github.com/techn0mad/selcald"
+```
+
+Tested on Linux and macOS (see CI); Windows is untested.
+
+## Usage
+
+```text
+selcald analyze  FILE.wav [--save IMAGE | --no-plot]   correlate against each tone over the whole file
+selcald receiver FILE.wav [--save IMAGE | --no-plot]   correlate frame by frame (100 ms frames)
+selcald spectrum FILE.wav [--save IMAGE | --no-plot]   power spectrum with the tones marked
+selcald binsize  [--rate HZ]...                        DFT block sizes that best fit the tones
+selcald record   [OUT.wav] [--seconds N]               record 16 kHz mono audio (default 2.5 s to out.wav)
+```
+
+Input must be a mono WAV file sampled at 11025, 22050, 44100 or 48000 Hz.
+(`selcald record` writes 16 kHz audio, which the analysis commands don't
+accept yet.) The plotting commands open a window by default;
+`--save plot.png` (or `.svg`, `.pdf`, ...) writes the figure instead, and
+`--no-plot` prints results only. For `binsize`, repeat `--rate` for several
+rates (default: 44100 32000 22050 16000 11025 8000 4000). Run
+`selcald COMMAND --help` for details.
+
+Sample recordings are in [`test/live/`](test/live/README.md). They aren't
+installed with the package; clone the repository, or download one:
+
+```sh
+curl -LO https://github.com/techn0mad/selcald/raw/main/test/live/abcd1.wav
+```
+
+`analyze` prints a log10 correlation score per tone. `abcd1.wav` carries the
+code AB-CD, so A, B, C and D score highest:
+
+```console
+$ selcald analyze test/live/abcd1.wav --no-plot
+file:  test/live/abcd1.wav  rate:  11025  len:  29237
+length after decimation:  29237
+A: 15.28991064212356
+B: 14.94279389930749
+C: 15.286640861220862
+D: 14.919100698516802
+E: 13.683713200588855
+...
+S: 12.77106722973278
+```
+
+Its plot shows one correlation trace per tone, A at the top to S at the
+bottom, over the length of the file; each tone pair appears as raised traces
+for about a second, one pair after the other.
+
+`receiver` does the same per 100 ms frame, bracketing the two strongest tones
+in each frame (tones below the frame's average are shown as `.`). Here the
+A-B pair occupies frames 2–12 and the C-D pair starts at frame 14:
+
+```console
+$ selcald receiver test/live/abcd1.wav --no-plot
+file:  test/live/abcd1.wav  rate:  11025  len:  29237
+length after decimation:  29237
+ Index     A      B      C      D      E      F      G      H      J      K  ...
+     0:  9.44 [9.74] 9.41  9.63  9.51  9.51    .   [9.68]   .    9.48    .   ...
+...
+     2: [13.81][13.43] 12.60  12.38  12.12  12.10    .      .      .      .   ...
+...
+    12: [13.24][12.94] 12.45  12.25  12.06  11.85    .      .      .      .   ...
+    13:  10.34 [10.69] 10.44 [10.65] 10.29  10.57  10.56  10.43    .      .   ...
+    14:  12.51  12.66 [13.81][13.40] 12.44  12.24    .      .      .      .   ...
+...
+```
+
+Its plot is the 3-D surface shown at the top of this page.
+
+Errors (missing or non-WAV files, stereo input, unsupported sample rates) are
+reported on stderr with exit status 1; command-line usage errors exit with
+status 2.
+
+The same functionality is available from Python, e.g.
+`selcald.analyze.analyze(path)` returns a matplotlib `Figure`, and
+`selcald.tones.Tone` is the tone table (`Tone.lookup("Juliett")`,
+`Tone.nearest(714.7)`).
+
+## Development
+
+Development needs [uv](https://docs.astral.sh/uv/) 0.13.x, the version CI uses.
+
+```sh
+git clone https://github.com/techn0mad/selcald && cd selcald
+uv sync                      # create .venv with the package and dev tools
+uv run --locked nox          # run every check CI runs, on Python 3.11–3.14
+```
+
+Each CI job runs one [nox](https://nox.thea.codes/) session, so any CI result
+can be reproduced locally. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
+individual sessions, pre-commit hooks and conventions.
+
+Known limitations:
+
+* Digitally silent input makes `analyze` and `receiver` fail with
+  `math domain error` (the log of a zero correlation).
+* `selcald record` writes 16 kHz audio, which `analyze`, `receiver` and
+  `spectrum` don't accept yet.
+* Live decoding (the daemon) and automatic code detection are not implemented;
+  see the design notes below.
+
+## License
+
+BSD 3-Clause; see [LICENSE](LICENSE). The sample recordings in `test/live/`
+come from the sources listed in [test/live/README.md](test/live/README.md).
+
+## Background and design notes
+
+### [Selective Calling (SELCAL)][1]
 
 SELCAL is a technique that allows a ground radio operator to alert an
 aircrew that the operator wishes to communicate with that aircraft.
@@ -22,7 +165,7 @@ Because of the background noise level experienced on HF radio frequencies,
 aircrews usually prefer to turn down the audio level of their HF receiver
 until alerted via SELCAL of a message specifically intended for their
 aircraft. When the ground station operator wishes to communicate with an
-aircraft, he enters into the SELCAL encoder the 4-letter code of that aircraft,
+aircraft, the operator enters into the SELCAL encoder the 4-letter code of that aircraft,
 which is usually included in its flight plan, and transmits that code over the
 assigned radio channel. All aircraft monitoring that channel receive the
 SELCAL broadcast, but only those (preferably only one) that have been
@@ -31,22 +174,22 @@ otherwise alerting the crew. The crew will then set their volume control
 higher to listen to the voice traffic and, using ICAO recommended radio
 procedures, assure that the message is intended for them.
 
-[Selcal Specification][2]
---------------------
+### SELCAL specification
+
 The official specification for the selcal system is found in
-"ARINC Characteristic 714-6-1990", published on August 15, 1990. The key
+"ARINC Characteristic 714-6-1990", published on August 15, 1990 (reference 2). The key
 attributes of selcal codes are as follows:
 
-### General
+#### General
 
 Selective calling is accomplished by the coder of the ground transmitter
 sending coded tone pulses to the aircraft receiver and decoder. Each
 transmitted code is made up of two consecutive tone pulses, with each pulse
 containing two simultaneously-transmitted tones.
 
-### Transmitted Code
+#### Transmitted Code
 
-When the ground operator desires to call a particular aircraft, he depresses
+When the ground operator desires to call a particular aircraft, they press
 the buttons corresponding to the code assigned to that aircraft. The coder
 then keys the transmitter on the air causing to be transmitted two
 consecutive tone pulses of 1.0 +/- 0.25 sec. duration, separated by an
@@ -54,13 +197,13 @@ interval of 0.2 +/- 0.1 sec. which makes up the code. Each tone pulse
 consists of two simultaneously-transmitted tones. The call should consist
 of one transmitted code without repetition.
 
-### Stability
+#### Stability
 
 The frequency of transmitted codes should be held to +/- 0.15% tolerance to
 insure proper operation of the airborne decoder.
 
 **NOTE:** The specification does not indicate the required frequency accuracy of
-the receiver. Given that [research][3] seems to [show][4] that doppler spreads of
+the receiver. Given that research (references 3 and 4) shows that doppler spreads of
 5-20 Hz over polar paths are possible, it seems that as a practical matter,
 the receiver frequency tolerances have to be more relaxed than the transmitter
 frequency tolerances. In addition, practical experience has shown that various
@@ -75,19 +218,19 @@ data available, it seems that it is quite easy to have a combination of
 receiver frequency and soundcard clock errors that sum to 50 Hz or more.
 This easily puts the tones out of any reasonable detection band.
 
-### Distortion
+#### Distortion
 
 Overall audio distortion present on the transmitted RF signal should not
 exceed 15%.
 
-### Percent Modulation
+#### Percent Modulation
 
 The RF signals transmitted by the ground radio station should contain within
 3 dB of equal amounts of the two modulating tones. The combination of tones
 should result in a modulation envelope having a nominal modulation percentage
 of 90% and in no case less than 60%.
 
-### Transmitted Tones
+#### Transmitted Tones
 
 Tone codes are made up of various combinations of the following tones and
 are designated by letter as indicated:
@@ -113,8 +256,11 @@ Note: The tones are spaced by 10^(0.045)-1 (approximately 10.9%)
 | R           | 1,333.50               | 1,331.50 | 1,335.50 | 4.00  |
 | S           | 1,479.10               | 1,476.88 | 1,481.32 | 4.44  |
 
+#### Received Tones
 
-### Received Tones
+Receiver windows of ±2 % around each nominal frequency (the default
+tolerance of `selcald.tones.Tone.nearest()`). Guard is the gap between this
+window's high edge and the next tone's low edge.
 
 | Designation | Nominal Frequency | Low        | High     | Width | Guard |
 | ----------- | ----------------- | ---        | ----     | ----- | ----- |
@@ -135,7 +281,7 @@ Note: The tones are spaced by 10^(0.045)-1 (approximately 10.9%)
 | R           | 1,333.50          | 1,306.83   | 1,360.17 | 53.34 | 89.35 |
 | S           | 1,479.10          | 1,449.52   | 1,508.68 | 59.16 | --    |
 
-### Table of Tone Frequencies and Derivation of the Frequencies
+#### Table of Tone Frequencies and Derivation of the Frequencies
 
 fN = 10^((N-1) x 0.045 + 2). For the first tone, N=12, second N=13, etc.
 
@@ -158,8 +304,7 @@ fN = 10^((N-1) x 0.045 + 2). For the first tone, N=12, second N=13, etc.
 | R           | 3.125         | 1333.5         |
 | S           | 3.170         | 1479.1         |
 
-Challenges for SSB Receivers
-----------------------------
+### Challenges for SSB Receivers
 
 It is important to note that "real" selcal receivers use AM demodulators to
 receive the suppressed carrier (SC) transmissions from the ground stations, and
@@ -178,7 +323,7 @@ frequencies of the individual tones and to instead verify that:
 2. The difference in frequency between the two tones matches a pair of known
    tones in the alphabet
 
-### Table of Tone Frequency Differences
+#### Table of Tone Frequency Differences
 
 | Tone      | Frequency | A      | B      | C      | D      | E      | F      | G      | H      | J      | K      | L      | M      | P      | Q      | R      | S      |
 | --------- | --------- | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ |
@@ -200,15 +345,14 @@ frequencies of the individual tones and to instead verify that:
 | R         | 1333.5    | 1020.9 | 986.8  | 948.9  | 906.9  | 860.3  | 808.7  | 751.4  | 687.8  | 617.4  | 539.2  | 452.5  | 356.3  | 249.6  | 131.2  | 0.0    |        |
 | S         | 1479.1    | 1166.5 | 1132.4 | 1094.5 | 1052.5 | 1005.9 | 954.3  | 897.0  | 833.4  | 763.0  | 684.8  | 598.1  | 501.9  | 395.2  | 276.8  | 145.6  | 0.0    |
 
-Signal Processing
------------------
+### Signal Processing
 
 Detection of the selcal tones is quite similar to DTMF tone detection, and
 this has been well documented. There are several approaches available:
 
 1. Bandpass filter bank and energy detectors (i.e. analog implementation approach)
 2. Discrete FFT and energy detection in bins containing selcal tones
-3. Goertzl algorithm for fast DFT (see <https://en.wikipedia.org/wiki/Goertzel_algorithm>)
+3. Goertzel algorithm for fast DFT (see <https://en.wikipedia.org/wiki/Goertzel_algorithm>)
 4. Chirp-Z transform for DFT (see <https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm>)
 5. MUSIC algorithm (see <https://en.wikipedia.org/wiki/Multiple_signal_classification>)
 6. ESPRIT algorithm (see <https://en.wikipedia.org/wiki/Estimation_of_signal_parameters_via_rotational_invariance_techniques>)
@@ -225,7 +369,7 @@ These imply that unlike DTMF decoder implementations, a series of measurements s
 be made during the signal and a final decision determined from statistical analysis
 of the raw measurements. Based on the highest baseband frequency of approximately
 1500 Hz, this means that any audio sampling rate above 4000 samples/second should work
-fine. Looking at the post-detection stage, we can see that the gap between the two tone
+fine (the current tools accept only 11025, 22050, 44100 and 48000 Hz). Looking at the post-detection stage, we can see that the gap between the two tone
 groups is specified as 200 mS +/- 100 mS, so in the worst case, the gap could be 100 mS.
 Following Nyquist and sampling theory, this means that in that 100 mS period, we need to
 check for the presence or absence of signal at least twice, or once every 50 mS. The actual
@@ -235,7 +379,7 @@ binary number) and a post-processing sample rate of 2048/44100 or 46.4 mS. This 
 that we need to window this sample size appropriately and choose an algorithm for tone
 detection that is "comfortable" with this block size.
 
-After considerable trolling through the Internet, and discarding many approaches
+After considerable trawling through the Internet, and discarding many approaches
 (see above) that are oriented toward detecting _unknown_ tones, it seems that
 theoretically, the ideal approach is to use [cross-correlation][5] of the input signal with
 _known_ signals to detect their presence, otherwise known as [matched filtering][6].
@@ -244,7 +388,7 @@ The figure below shows the cross-correlation between the received SELCAL "JRAE" 
 of the 16 tones in the alphabet. The lines are ordered from tone A on the top to tone
 S on the bottom, and 2.5 to 3.0 seconds of time run from left to right.
 
-![16 Channel matched filter](doc/16channel.png "Receving SELCAL JRAE on 16 channel matched filter receiver")
+![16 Channel matched filter](doc/16channel.png "Receiving SELCAL JRAE on 16 channel matched filter receiver")
 
 Some care must be taken in selecting the block size, as it is a tradeoff between
 integrating more signal power to improve cross-correlation detection, and added
@@ -258,11 +402,21 @@ based on only 15 cycles (312.6 Hz * 0.05 sec) for the lowest frequency tone.
 The normal source of sampled audio is the soundcard interface.
 After some digging, it seems that PortAudio would be a good choice for an audio interface
 API, since it provides both a degree of platform independence and isolates the application
-from the various underlying audio frameworks (i.e. ALSA, Pulseaudio, SndKit, etc.).
+from the various underlying audio frameworks (e.g. ALSA, PulseAudio, Core Audio, sndio).
 In general, lower sampling rates are preferred due to the reduced processing load,
 as are fixed point DSP implementations versus floating point implementations.
 
-### Pseudocode
+#### How the current tools work
+
+`analyze` and `receiver` decimate the input to about 11 kHz (9.6 kHz for
+48 kHz input), apply an 8th-order (16-pole) Butterworth band-pass of
+270–1700 Hz, and cross-correlate the result with a sine template for each of
+the 16 tones: 2000 samples (~180–210 ms) over the whole file for `analyze`, one
+100 ms frame at a time for `receiver`. `spectrum` decimates to about 3.7 kHz
+(4.8 kHz for 48 kHz input), applies the same band-pass and plots a Welch power
+spectrum. The shared pieces live in `selcald.dsp` and `selcald.tones`.
+
+#### Pseudocode for a live decoder (not yet implemented)
 
     Clear the result buffer
     Clear the tones
@@ -292,17 +446,23 @@ as are fixed point DSP implementations versus floating point implementations.
                     Clear the tones
                     Set the state to idle
 
-References
-----------
+## References
 
-[^1]: http://www.asri.aero/our-services/selcal/ "Aviation Spectrum Resources Inc. website, retrieved 3, Nov 2013"
+[1]: https://asri.aero/selcal/ "Aviation Spectrum Resources Inc.: SELCAL"
+[5]: https://en.wikipedia.org/wiki/Cross-correlation "Cross-correlation"
+[6]: https://en.wikipedia.org/wiki/Matched_filter "Matched filter"
 
-[^2]: http://store.aviation-ia.com/cf/store/catalog_detail.cfm?item_id=126 "ARINC Characteristic 714-6-1990, chapter 2; August 15, 1990"
-
-[^3]: https://lra.le.ac.uk/bitstream/2381/7403/3/propagation%20of%20HF%20radio%20waves.pdf "Propagation of HF radio waves over northerly paths: measurements, simulation and systems aspects, Warrington et al"
-
-[^4]: http://onlinelibrary.wiley.com/doi/10.1002/2013RS005264/full "Observations of Doppler and delay spreads on HF signals received over polar cap and trough paths at various stages of the solar cycle, Stocker, A. J., E. M. Warrington, and D. R. Siddle (2013), Radio Sci., 48, 638–645, doi:10.1002/2013RS005264"
-
-[^5]: https://en.wikipedia.org/wiki/Autocorrelation "Autocorrelation"
-
-[^6]: https://en.wikipedia.org/wiki/Matched_filter "Matched filter"
+1. Aviation Spectrum Resources, Inc., *SELCAL*: <https://asri.aero/selcal/>
+   (originally retrieved 3 November 2013); see also the ASRI
+   [SELCAL User's Guide](doc/100812-ASRI-SELCAL-Users-Guide-61742-Rev-B.pdf)
+   in `doc/`.
+2. ARINC Characteristic 714-6, *Mark 3 Airborne SELCAL System*, chapter 2;
+   15 August 1990. (Published by ARINC Industry Activities; not freely available.)
+3. E. M. Warrington et al., *Propagation of HF radio waves over northerly paths:
+   measurements, simulation and systems aspects*, University of Leicester.
+4. A. J. Stocker, E. M. Warrington and D. R. Siddle (2013), *Observations of
+   Doppler and delay spreads on HF signals received over polar cap and trough
+   paths at various stages of the solar cycle*, Radio Science 48, 638–645,
+   [doi:10.1002/2013RS005264](https://doi.org/10.1002/2013RS005264).
+5. [Cross-correlation](https://en.wikipedia.org/wiki/Cross-correlation) (Wikipedia).
+6. [Matched filter](https://en.wikipedia.org/wiki/Matched_filter) (Wikipedia).
